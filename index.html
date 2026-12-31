@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="description" content="Luxury ESP32 4WD Robot ArmCar Controller with BLE, WiFi WebSocket, WebRTC Live Camera, Gemini AI, TensorFlow Brain, RL Q-Learning Simulation, Voice, Gesture, Tilt, and Face Greet.">
 <meta name="theme-color" content="#090b0f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ArmCar Studio">
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230b0e14'/%3E%3Crect x='14' y='24' width='14' height='16' rx='7' fill='%23d4af6a'/%3E%3Crect x='36' y='24' width='14' height='16' rx='7' fill='%23d4af6a'/%3E%3C/svg%3E">
 <title>ArmCar Studio — Robotics Control Suite</title>
 <style>
@@ -353,6 +360,7 @@ canvas#sim{
         <button class="btn gold sm" id="bConn" type="button">Connect BLE</button>
         <button class="btn sm" id="bWifi" type="button">Connect WiFi</button>
         <button class="btn sm" id="bAP" type="button">WiFi AP: OFF</button>
+        <button class="btn sm gold" id="bInstall" type="button" style="display:none">Install App</button>
       </div>
       <div class="btn-group">
         <button class="btn sm on" id="bRoleCtrl" type="button">Controller</button>
@@ -1523,6 +1531,39 @@ async function handleRTC(m){
     if(pc&&pc.remoteDescription){try{await pc.addIceCandidate(m.candidate)}catch(_){}}
     else pendIce.push(m.candidate);
   }
+}
+
+// ===== PWA Install & Service Worker =====
+let deferredPrompt=null;
+const bInstall=$('bInstall');
+const isStandalone=window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
+window.addEventListener('beforeinstallprompt',e=>{
+  e.preventDefault();deferredPrompt=e;
+  if(bInstall&&!isStandalone)bInstall.style.display='inline-flex';
+});
+if(bInstall)bInstall.addEventListener('click',async()=>{
+  if(!deferredPrompt)return;
+  bInstall.disabled=true;
+  try{
+    deferredPrompt.prompt();
+    const res=await deferredPrompt.userChoice;
+    if(res&&res.outcome==='accepted'){bInstall.style.display='none';info('ArmCar Studio install ho raha hai!')}
+  }catch(_){}
+  finally{deferredPrompt=null;bInstall.disabled=false}
+});
+window.addEventListener('appinstalled',()=>{
+  if(bInstall)bInstall.style.display='none';
+  info('ArmCar Studio installed successfully!');
+});
+if('serviceWorker' in navigator&&(location.protocol==='https:'||['localhost','127.0.0.1'].includes(location.hostname))){
+  window.addEventListener('load',()=>{navigator.serviceWorker.register('./sw.js').catch(()=>{})});
+}
+
+// Shortcut deep-link support (#drive, #ai, #rl, #vision, #wiring)
+const initHash=(location.hash||'').replace('#','');
+if(['drive','ai','rl','vision','wiring'].includes(initHash)){
+  const tBtn=document.querySelector(`.tab[data-tab="${initHash}"]`);
+  if(tBtn)tBtn.click();
 }
 
 // Init

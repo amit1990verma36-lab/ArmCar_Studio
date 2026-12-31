@@ -1,0 +1,58 @@
+{
+  "name": "ArmCar Studio — Robotics Control Suite",
+  "short_name": "ArmCar Studio",
+  "description": "ESP32 4WD Robot Car + 6-DOF Arm Controller with BLE, WiFi WebSocket, WebRTC Live Camera, Gemini AI, TF Brain, RL Simulation, Voice, Gesture, Tilt & Face Greet.",
+  "id": "./",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#090b0f",
+  "theme_color": "#090b0f",
+  "lang": "hi",
+  "categories": ["utilities", "education"],
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Drive & Arm",
+      "short_name": "Drive",
+      "url": "./index.html#drive"
+    },
+    {
+      "name": "RL Simulation",
+      "short_name": "RL Sim",
+      "url": "./index.html#rl"
+    },
+    {
+      "name": "AI & TF Brain",
+      "short_name": "AI Brain",
+      "url": "./index.html#ai"
+    }
+  ]
+}
