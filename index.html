@@ -6,18 +6,25 @@
 <title>ArmCar Control</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;background:#0b1220;color:#e6edf7;font-family:system-ui,sans-serif;text-align:center;padding:64px 12px 40px;user-select:none;-webkit-user-select:none}
-#bar{position:fixed;top:0;left:0;right:0;z-index:9;background:#111c33;border-bottom:1px solid #26344f;padding:8px 10px;font-size:13px;display:flex;justify-content:space-between;gap:8px}
+body{margin:0;background:#0b1220;color:#e6edf7;font-family:system-ui,sans-serif;text-align:center;padding:0 12px 40px;user-select:none;-webkit-user-select:none}
+#bar{position:sticky;top:0;z-index:9;margin:0 -12px 10px;background:#111c33;border-bottom:1px solid #26344f;padding:8px 12px;font-size:13px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 10px}
 #dot{color:#ef4444} #bar.ok #dot{color:#22c55e}
 .card{border:1px solid #26344f;border-radius:22px;padding:14px;margin:14px 0;background:#0d1628}
 .card h3{margin:4px 0 10px}
 .btn{background:#1b2a47;color:#e6edf7;border:1px solid #2c3f66;border-radius:14px;padding:12px 16px;margin:4px;font-size:17px;touch-action:manipulation;cursor:pointer;transition:background .08s}
+.btn:disabled{opacity:.55;cursor:not-allowed}
 .btn.on,.btn:active{background:#16a34a;border-color:#4ade80;color:#fff}
+.btn.stop{background:#7f1d1d;border-color:#ef4444;color:#fff}
+.btn.stop.on,.btn.stop:active{background:#dc2626;border-color:#fca5a5}
+.btn.xs{padding:6px 10px;font-size:13px;border-radius:10px}
 .dp{width:92px;height:76px;font-size:30px;padding:0;touch-action:none}
-input[type=text],input[type=password]{width:100%;padding:12px;margin:5px 0;border-radius:12px;border:1px solid #2c3f66;background:#0b1220;color:#fff;font-size:16px;user-select:text;-webkit-user-select:text}
+input[type=text],input[type=password],select{width:100%;padding:12px;margin:5px 0;border-radius:12px;border:1px solid #2c3f66;background:#0b1220;color:#fff;font-size:16px;user-select:text;-webkit-user-select:text}
+.row-inline{display:flex;gap:8px;align-items:center}
+.row-inline select{flex:1}
 canvas{width:100%;max-width:420px;background:#0f1a30;border-radius:14px}
 video{width:100%;max-width:420px;border-radius:14px;background:#000;min-height:120px}
 .sm{font-size:14px;opacity:.8;margin:6px 0}
+.face-item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 8px;margin:4px 0;border:1px solid #26344f;border-radius:10px;font-size:14px}
 .eyes{background:#000;border-radius:22px;padding:22px;display:flex;justify-content:center;gap:50px;margin:14px 0}
 .eye{width:60px;height:86px;border-radius:30px;background:#67d0ff;animation:blink 4s infinite}
 .eyes.happy .eye{height:46px;margin-top:20px}
@@ -52,16 +59,28 @@ video{width:100%;max-width:420px;border-radius:14px;background:#000;min-height:1
 <div id="viewCtrl">
   <div class="card">
     <h3>AI Assistant + TF Brain</h3>
-    <input type="password" id="apikey" placeholder="Gemini API key" autocomplete="off">
+    <div class="row-inline">
+      <input type="password" id="apikey" placeholder="Gemini API key" autocomplete="off">
+      <button class="btn xs" id="bClrKey" type="button">Clear</button>
+    </div>
+    <div class="row-inline">
+      <select id="aiModel" aria-label="Gemini model">
+        <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Fast)</option>
+        <option value="gemini-3.8-flash">gemini-3.8-flash (Smart)</option>
+        <option value="gemini-3.6-flash">gemini-3.6-flash</option>
+      </select>
+    </div>
+    <div class="sm">Key sirf is browser ke localStorage mein save hoti hai. Public/shared device par Clear dabao.</div>
     <input type="text" id="aiq" placeholder="Jaise: thoda aage chalo phir pick karo">
     <button class="btn" id="bAsk">AI se pucho</button>
     <button class="btn" id="bTf">TF Brain ON</button>
     <button class="btn" id="bTfTrain">TF Train</button>
+    <div class="sm" id="tfcnt">TF samples: 0/30</div>
     <div class="sm" id="aiout">AI assistant ready. API key daalo aur command likho.</div>
   </div>
 
   <div><button class="btn dp" id="bF">▲</button></div>
-  <div><button class="btn dp" id="bL">◀</button><button class="btn dp" id="bS">■</button><button class="btn dp" id="bR">▶</button></div>
+  <div><button class="btn dp" id="bL">◀</button><button class="btn dp stop" id="bS">■</button><button class="btn dp" id="bR">▶</button></div>
   <div><button class="btn dp" id="bB">▼</button></div>
 
   <div style="display:flex;align-items:center;gap:10px;margin:14px 6px">
@@ -86,7 +105,7 @@ video{width:100%;max-width:420px;border-radius:14px;background:#000;min-height:1
 
   <div class="card">
     <h3>📹 Robot ka live camera (WebRTC)</h3>
-    <video id="remoteVideo" autoplay playsinline></video>
+    <video id="remoteVideo" autoplay playsinline muted></video>
     <button class="btn" id="bStream">⚡ Connect Video Stream</button>
     <div class="sm">Dono phone ArmCar-ESP32 WiFi se jude hon (WiFi mode).</div>
   </div>
@@ -118,6 +137,7 @@ video{width:100%;max-width:420px;border-radius:14px;background:#000;min-height:1
       <button class="btn" id="bAdd">Is chehre ko save karo</button>
       <button class="btn" id="bClr">Sab chehre hatao</button>
     </div>
+    <div id="faceList"></div>
   </div>
 </div>
 
@@ -125,48 +145,123 @@ video{width:100%;max-width:420px;border-radius:14px;background:#000;min-height:1
 const $=id=>document.getElementById(id);
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const loaded={};
-function loadScript(u){return loaded[u]||(loaded[u]=new Promise((res,rej)=>{const s=document.createElement('script');s.src=u;s.onload=res;s.onerror=()=>rej(new Error('script load fail'));document.head.appendChild(s)}))}
+function loadScript(u){return loaded[u]||(loaded[u]=new Promise((res,rej)=>{const s=document.createElement('script');s.src=u;s.onload=res;s.onerror=()=>{delete loaded[u];rej(new Error('script load fail'))};document.head.appendChild(s)}))}
+function loadJSON(key,fallback,validate){
+  try{
+    const raw=localStorage.getItem(key);
+    if(!raw)return fallback;
+    const val=JSON.parse(raw);
+    return (!validate||validate(val))?val:fallback;
+  }catch(_){return fallback}
+}
+function saveJSON(key,val){
+  try{localStorage.setItem(key,JSON.stringify(val));return true}catch(_){return false}
+}
 function info(t){$('info').textContent=t}
-function flash(el){el.classList.add('on');setTimeout(()=>el.classList.remove('on'),300)}
-function speak(t){try{const u=new SpeechSynthesisUtterance(t);u.lang='hi-IN';speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+function flash(el){if(!el)return;el.classList.add('on');setTimeout(()=>el.classList.remove('on'),300)}
 function happy(){$('eyes').classList.add('happy');setTimeout(()=>$('eyes').classList.remove('happy'),2500)}
+
+let cmdRunId=0;
+function cancelCmds(){cmdRunId++}
+
+let rec=null,voiceOn=false,speaking=false;
+function speak(t){
+  if(!t||!window.speechSynthesis)return;
+  try{
+    const u=new SpeechSynthesisUtterance(t);u.lang='hi-IN';
+    if(voiceOn&&rec){
+      speaking=true;try{rec.stop()}catch(_){}
+      const resume=()=>{speaking=false;if(voiceOn&&rec)try{rec.start()}catch(_){}};
+      u.onend=resume;u.onerror=resume;
+    }
+    speechSynthesis.cancel();speechSynthesis.speak(u);
+  }catch(e){speaking=false}
+}
 
 /* ===== connection (BLE + WiFi) ===== */
 const UART='6e400001-b5a3-f393-e0a9-e50e24dcca9e',RXU='6e400002-b5a3-f393-e0a9-e50e24dcca9e',TXU='6e400003-b5a3-f393-e0a9-e50e24dcca9e';
-let dev=null,rx=null,tx=null,ws=null,connected=false,link='none',queue=Promise.resolve(),nbuf='',wantWifi=false;
+const enc=new TextEncoder();
+let dev=null,devListenerAttached=false,rx=null,tx=null,ws=null,wsTimer=null;
+let connected=false,link='none',nbuf='',wantWifi=false,userBleClose=false,bleReconnecting=false;
+let bleQ=[],bleBusy=false;
 let ir={f:0,l:0,r:0,known:false},apOn=false;
 
+function resetTelemetry(){
+  nbuf='';ir={f:0,l:0,r:0,known:false};apOn=false;
+  $('ir').textContent='IR –';
+  $('bAP').classList.remove('on');$('bAP').textContent='WiFi AP: OFF';
+}
 function setConn(v,kind,name){
+  const wasConn=connected;
   connected=v;link=v?kind:'none';
+  if(!v){
+    rx=null;tx=null;bleQ=[];resetTelemetry();
+    if(wasConn){cancelCmds();stopModes()}
+  }
   $('bar').classList.toggle('ok',v);
   $('cs').textContent=v?('Connected: '+(name||kind)):'Connected nahi';
-  $('bConn').classList.toggle('on',v&&kind==='ble');$('bConn').textContent=(v&&kind==='ble')?'BLE Connected ✔':'Connect BLE';
-  $('bWifi').classList.toggle('on',v&&kind==='wifi');$('bWifi').textContent=(v&&kind==='wifi')?'WiFi Connected ✔':'Connect WiFi';
+  $('bConn').classList.toggle('on',v&&kind==='ble');
+  $('bConn').textContent=(v&&kind==='ble')?'BLE Disconnect':'Connect BLE';
+  $('bWifi').classList.toggle('on',v&&kind==='wifi');
+  $('bWifi').textContent=(v&&kind==='wifi')?'WiFi Disconnect':'Connect WiFi';
 }
 function setLast(t,ok=true){const e=$('last');e.textContent='Last: '+t+(ok?' ✔':' ✖');e.style.color=ok?'#4ade80':'#f87171'}
 
+function enqueueBle(line){
+  if(line==='D:S'){
+    // Emergency stop immediately replaces any pending queued drive commands.
+    bleQ=bleQ.filter(x=>!x.startsWith('D:'));
+    bleQ.unshift(line);
+  }else if(line.startsWith('D:')){
+    bleQ=bleQ.filter(x=>!x.startsWith('D:'));
+    bleQ.push(line);
+  }else if(line.startsWith('A:')){
+    const pref=line.slice(0,line.indexOf(':',2)+1);
+    const idx=bleQ.findIndex(x=>x.startsWith(pref));
+    if(idx>=0)bleQ[idx]=line;else bleQ.push(line);
+  }else{
+    if(bleQ.length>20)bleQ.shift();
+    bleQ.push(line);
+  }
+  pumpBle();
+}
+async function pumpBle(){
+  if(bleBusy)return;
+  bleBusy=true;
+  try{
+    while(bleQ.length&&rx&&connected&&link==='ble'){
+      const line=bleQ.shift();
+      const data=enc.encode(line+'\n');
+      for(let i=0;i<data.length;i+=20){
+        if(!rx)break;
+        const ch=data.slice(i,i+20);
+        if(rx.writeValueWithoutResponse)await rx.writeValueWithoutResponse(ch);
+        else await rx.writeValue(ch);
+      }
+    }
+  }catch(e){setLast('BLE '+e.message,false)}
+  bleBusy=false;
+  if(bleQ.length&&rx&&connected&&link==='ble')pumpBle();
+}
 function sendRaw(line){
   if(!connected){setLast(line+' (connect nahi)',false);info('❌ Pehle Connect BLE ya Connect WiFi dabao');return false}
   if(link==='wifi'){
     if(ws&&ws.readyState===1){ws.send(line);setLast(line);return true}
     setLast(line+' (WiFi band)',false);return false;
   }
-  const data=new TextEncoder().encode(line+'\n');
-  queue=queue.then(async()=>{
-    for(let i=0;i<data.length;i+=20){
-      const ch=data.slice(i,i+20);
-      if(rx.writeValueWithoutResponse)await rx.writeValueWithoutResponse(ch);else await rx.writeValue(ch);
-    }
-  }).catch(e=>setLast(line+' '+e.message,false));
-  setLast(line);return true;
+  if(!rx){setLast(line+' (BLE ready nahi)',false);return false}
+  enqueueBle(line);setLast(line);return true;
 }
 function parseIn(txt){
   nbuf+=txt;let i;
   while((i=nbuf.indexOf('\n'))>=0){
     const l=nbuf.slice(0,i).trim();nbuf=nbuf.slice(i+1);
-    if(l.startsWith('S:')&&l.length>=5){ir={f:+l[2],l:+l[3],r:+l[4],known:true};$('ir').textContent=`IR F${ir.f} L${ir.l} R${ir.r}`}
-    else if(l.startsWith('W:')){apOn=l[2]==='1';$('bAP').classList.toggle('on',apOn);$('bAP').textContent='WiFi AP: '+(apOn?'ON':'OFF')}
+    const sm=/^S:([01])([01])([01])/.exec(l);
+    const wm=/^W:([01])/.exec(l);
+    if(sm){ir={f:+sm[1],l:+sm[2],r:+sm[3],known:true};$('ir').textContent=`IR F${ir.f} L${ir.l} R${ir.r}`}
+    else if(wm){apOn=wm[1]==='1';$('bAP').classList.toggle('on',apOn);$('bAP').textContent='WiFi AP: '+(apOn?'ON':'OFF')}
   }
+  if(nbuf.length>256)nbuf='';
 }
 async function openGatt(){
   const s=await dev.gatt.connect();
@@ -177,32 +272,89 @@ async function openGatt(){
   setConn(true,'ble',dev.name);info('✅ BLE connected. Ab D-pad chala sakte ho');
   sendRaw('V:'+$('spd').value);sendRaw('?');
 }
+async function onBleDisconnected(){
+  const shouldRetry=!userBleClose&&link==='ble';
+  if(link==='ble')setConn(false);
+  if(userBleClose){userBleClose=false;info('BLE disconnect ho gaya');return}
+  if(!shouldRetry||bleReconnecting)return;
+  bleReconnecting=true;
+  info('⚠ BLE disconnect, dobara try...');
+  await sleep(1200);
+  try{if(dev&&!userBleClose)await openGatt()}
+  catch(e){info('Reconnect fail. Connect BLE dabao.')}
+  finally{bleReconnecting=false}
+}
 async function connectBLE(){
+  if(connected&&link==='ble'&&dev&&dev.gatt.connected){
+    userBleClose=true;dev.gatt.disconnect();setConn(false);info('BLE disconnect ho gaya');return;
+  }
   if(!navigator.bluetooth){info('❌ Web Bluetooth sirf https page (GitHub Pages) + Android Chrome mein chalta hai');return}
   try{
-    dev=await navigator.bluetooth.requestDevice({filters:[{services:[UART]},{namePrefix:'ArmCar'}],optionalServices:[UART]});
-    dev.addEventListener('gattserverdisconnected',async()=>{
-      if(link==='ble')setConn(false);info('⚠ BLE disconnect, dobara try...');
-      await sleep(1200);try{await openGatt()}catch(e){info('Reconnect fail. Connect BLE dabao.')}
-    });
+    userBleClose=false;
+    const picked=await navigator.bluetooth.requestDevice({filters:[{services:[UART]},{namePrefix:'ArmCar'}],optionalServices:[UART]});
+    if(picked!==dev){dev=picked;devListenerAttached=false}
+    if(!devListenerAttached){
+      dev.addEventListener('gattserverdisconnected',onBleDisconnected);
+      devListenerAttached=true;
+    }
+    closeWifi(false);
     await openGatt();
   }catch(e){info('❌ '+e.message)}
 }
-function connectWifi(){
+function closeWifi(clearWant=true){
+  if(clearWant)wantWifi=false;
+  clearTimeout(wsTimer);wsTimer=null;
+  if(ws){
+    const old=ws;ws=null;
+    old.onopen=null;old.onmessage=null;old.onerror=null;old.onclose=null;
+    try{old.close()}catch(_){}
+  }
+}
+function scheduleWifiRetry(){
+  clearTimeout(wsTimer);
+  if(!wantWifi)return;
+  wsTimer=setTimeout(()=>connectWifi(true),2000);
+}
+function connectWifi(isRetry=false){
+  if(!isRetry&&connected&&link==='wifi'){
+    closeWifi(true);setConn(false);info('WiFi disconnect ho gaya');return;
+  }
   if(location.protocol!=='http:'){info('WiFi ke liye: phone ko ArmCar-ESP32 WiFi se jodo, phir Chrome mein http://192.168.4.1 kholo');return}
+  closeWifi(false);
   wantWifi=true;
-  ws=new WebSocket('ws://'+location.hostname+':81/');
-  ws.onopen=()=>{setConn(true,'wifi','WiFi');info('✅ WiFi connected');sendRaw('V:'+$('spd').value);sendRaw('?')};
-  ws.onmessage=e=>{const d=String(e.data);if(d.startsWith('RTC:')){try{handleRTC(JSON.parse(d.slice(4)))}catch(x){}}else parseIn(d)};
-  ws.onclose=()=>{if(link==='wifi')setConn(false);if(wantWifi)setTimeout(connectWifi,2000)};
+  const sock=new WebSocket('ws://'+location.hostname+':81/');
+  ws=sock;
+  sock.onopen=()=>{
+    if(ws!==sock)return;
+    setConn(true,'wifi','WiFi');info('✅ WiFi connected');
+    sendRaw('V:'+$('spd').value);sendRaw('?');
+  };
+  sock.onmessage=e=>{
+    if(ws!==sock)return;
+    const d=String(e.data);
+    if(d.startsWith('RTC:')){
+      try{handleRTC(JSON.parse(d.slice(4))).catch(err=>info('WebRTC error: '+err.message))}catch(x){}
+    }else{
+      parseIn(d.endsWith('\n')?d:(d+'\n'));
+    }
+  };
+  sock.onerror=()=>{if(ws===sock&&!connected)info('⚠ WiFi connection error. ArmCar-ESP32 se jude ho?')};
+  sock.onclose=()=>{
+    if(ws!==sock)return;
+    ws=null;
+    if(link==='wifi')setConn(false);
+    if(wantWifi)scheduleWifiRetry();
+  };
 }
 $('bConn').addEventListener('click',connectBLE);
-$('bWifi').addEventListener('click',connectWifi);
+$('bWifi').addEventListener('click',()=>connectWifi(false));
 $('bAP').addEventListener('click',()=>{
   if(sendRaw(apOn?'W:0':'W:1'))info(apOn?'WiFi AP band ho raha hai...':'WiFi AP chalu: phone ko ArmCar-ESP32 (pass 12345678) se jodo, phir http://192.168.4.1 kholo');
 });
-if(location.protocol==='http:'&&location.hostname&&location.hostname!=='localhost')connectWifi();
-  /* ===== toggles ===== */
+const isLocalHost=['localhost','127.0.0.1','[::1]'].includes(location.hostname);
+if(location.protocol==='http:'&&location.hostname&&!isLocalHost)connectWifi(true);
+
+/* ===== toggles ===== */
 const toggles=[];
 function mkToggle(id,group,onFn,offFn){
   const b=$(id);let st=false;
@@ -219,12 +371,25 @@ function mkToggle(id,group,onFn,offFn){
 function stopModes(){toggles.filter(t=>t.group==='drive'&&t.get()).forEach(t=>t.set(false))}
 
 /* ===== drive ===== */
-let samples=JSON.parse(localStorage.armcarSamples||'[]');
+const validSamples=a=>Array.isArray(a)&&a.every(s=>s&&Array.isArray(s.x)&&s.x.length===3&&Number.isInteger(s.y)&&s.y>=0&&s.y<=3);
+let samples=loadJSON('armcarSamples',[],validSamples);
+let sampleDirty=0;
+function updateSampleCnt(){const el=$('tfcnt');if(el)el.textContent=`TF samples: ${samples.length}/30`}
+function persistSamples(force=false){
+  if(force||sampleDirty>=10){saveJSON('armcarSamples',samples);sampleDirty=0}
+}
+updateSampleCnt();
+window.addEventListener('pagehide',()=>{if(sampleDirty>0)persistSamples(true)});
+
 function driveCmd(c,rec=true){
   if($('simOnly').checked){simDrive(c);return}
   if(sendRaw('D:'+c)&&rec&&c!=='S'&&ir.known&&!tfOn()){
     const y='FBLR'.indexOf(c);
-    if(y>=0){samples.push({x:[ir.f,ir.l,ir.r],y});if(samples.length>2000)samples.shift()}
+    if(y>=0){
+      samples.push({x:[ir.f,ir.l,ir.r],y});
+      if(samples.length>2000)samples.shift();
+      sampleDirty++;updateSampleCnt();persistSamples(false);
+    }
   }
 }
 function holdBtn(id,c){
@@ -232,23 +397,56 @@ function holdBtn(id,c){
   const fire=()=>driveCmd(c);
   el.addEventListener('pointerdown',e=>{
     e.preventDefault();try{el.setPointerCapture(e.pointerId)}catch(_){}
-    stopModes();el.classList.add('on');fire();t=setInterval(fire,150);
+    cancelCmds();stopModes();el.classList.add('on');fire();t=setInterval(fire,150);
   });
   const end=()=>{if(t===null)return;clearInterval(t);t=null;el.classList.remove('on');driveCmd('S',false)};
   ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>el.addEventListener(ev,end));
   el.addEventListener('contextmenu',e=>e.preventDefault());
 }
 holdBtn('bF','F');holdBtn('bB','B');holdBtn('bL','L');holdBtn('bR','R');
-$('bS').addEventListener('click',()=>{flash($('bS'));stopModes();driveCmd('S',false);driveCmd('S',false)});
-async function timedDrive(c,ms){const t0=Date.now();while(Date.now()-t0<ms){driveCmd(c,false);await sleep(150)}driveCmd('S',false)}
+function emergencyStop(){
+  flash($('bS'));cancelCmds();stopModes();driveCmd('S',false);
+  if(!$('simOnly').checked&&connected)sendRaw('D:S');
+}
+$('bS').addEventListener('click',emergencyStop);
+
+// Desktop keyboard control (Arrow keys / WASD + Space to stop)
+const KEY_MAP={ArrowUp:'F',w:'F',W:'F',ArrowDown:'B',s:'B',S:'B',ArrowLeft:'L',a:'L',A:'L',ArrowRight:'R',d:'R',D:'R'};
+let activeKey=null,keyTimer=null;
+window.addEventListener('keydown',e=>{
+  if(e.target&&/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
+  if(e.code==='Space'){e.preventDefault();emergencyStop();return}
+  const c=KEY_MAP[e.key];
+  if(!c||e.repeat||activeKey===e.key)return;
+  e.preventDefault();cancelCmds();stopModes();activeKey=e.key;driveCmd(c);
+  clearInterval(keyTimer);keyTimer=setInterval(()=>driveCmd(c),150);
+});
+window.addEventListener('keyup',e=>{
+  if(e.key!==activeKey)return;
+  activeKey=null;clearInterval(keyTimer);keyTimer=null;driveCmd('S',false);
+});
+
+async function timedDrive(c,ms,runId){
+  const t0=Date.now();
+  while(Date.now()-t0<ms){
+    if(runId!==cmdRunId){driveCmd('S',false);return false}
+    driveCmd(c,false);await sleep(150);
+  }
+  driveCmd('S',false);return runId===cmdRunId;
+}
 
 let spdT=null;
 $('spd').addEventListener('input',e=>{$('spdv').textContent=e.target.value;clearTimeout(spdT);spdT=setTimeout(()=>sendRaw('V:'+e.target.value),120)});
-document.querySelectorAll('.one').forEach(b=>b.addEventListener('click',()=>{flash(b);sendRaw(b.dataset.c)}));
+document.querySelectorAll('.one').forEach(b=>b.addEventListener('click',()=>{
+  flash(b);const c=b.dataset.c;
+  if(sendRaw(c)&&c==='H'){
+    for(let i=0;i<6;i++){const sl=$('arm'+i);if(sl)sl.value=90;$('av'+i).textContent='90'}
+  }
+}));
 
 ['Base','Shoulder','Elbow','Wrist','Gripper','Aux'].forEach((n,i)=>{
   const d=document.createElement('div');
-  d.innerHTML=`<div class="sm">${n}: <span id="av${i}">90</span>°</div><input type="range" min="0" max="180" value="90" style="width:92%">`;
+  d.innerHTML=`<div class="sm">${n}: <span id="av${i}">90</span>°</div><input id="arm${i}" type="range" min="0" max="180" value="90" style="width:92%">`;
   const inp=d.querySelector('input');let t=0;
   inp.addEventListener('input',()=>{$('av'+i).textContent=inp.value;const now=Date.now();if(now-t>70){t=now;sendRaw(`A:${i}:${inp.value}`)}});
   inp.addEventListener('change',()=>sendRaw(`A:${i}:${inp.value}`));
@@ -259,29 +457,38 @@ mkToggle('bAuto','drive',()=>sendRaw('M:1'),()=>sendRaw('M:0'));
 const tRob=mkToggle('bRob','drive',()=>sendRaw('M:2'),()=>sendRaw('M:0'));
 
 /* ===== Voice ===== */
-let rec=null,voiceOn=false;
-mkToggle('bVoice',null,()=>{
+const FATAL_VOICE_ERRS=new Set(['not-allowed','service-not-allowed','audio-capture']);
+const tVoice=mkToggle('bVoice',null,()=>{
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
   if(!SR){info('❌ Voice is browser/page mein support nahi (https chahiye)');return false}
-  rec=new SR();rec.lang='hi-IN';rec.continuous=true;rec.interimResults=false;
-  rec.onresult=e=>handleVoice(e.results[e.results.length-1][0].transcript.toLowerCase());
-  rec.onend=()=>{if(voiceOn)try{rec.start()}catch(_){}};
-  rec.onerror=e=>info('Voice error: '+e.error);
-  voiceOn=true;rec.start();info('🎤 Bol ke dekho: aage, peeche, left, right, ruko, pakdo, chhodo, kholo, band');
-},()=>{voiceOn=false;try{rec.stop()}catch(_){}});
+  try{
+    rec=new SR();rec.lang='hi-IN';rec.continuous=true;rec.interimResults=false;
+    rec.onresult=e=>handleVoice(e.results[e.results.length-1][0].transcript.toLowerCase());
+    rec.onend=()=>{if(voiceOn&&!speaking)try{rec.start()}catch(_){}};
+    rec.onerror=e=>{
+      info('Voice error: '+e.error);
+      if(FATAL_VOICE_ERRS.has(e.error)&&voiceOn)tVoice.set(false);
+    };
+    voiceOn=true;speaking=false;rec.start();
+    info('🎤 Bol ke dekho: aage, peeche, left, right, ruko, pakdo, chhodo, kholo, band');
+  }catch(e){voiceOn=false;rec=null;info('Voice start error: '+e.message);return false}
+},()=>{voiceOn=false;speaking=false;if(rec){try{rec.stop()}catch(_){}rec=null}});
 const VOICE=[
   [/ruko|रुको|रुक|stop/,['STOP']],[/pakad|पकड़|pick|उठाओ|uthao/,['PICK']],[/chhod|छोड़|drop|रखो|rakho/,['DROP']],
   [/khol|खोल|open/,['GRIP_OPEN']],[/band|बंद|close/,['GRIP_CLOSE']],[/home|होम/,['HOME']],
   [/aage|आगे|forward|chalo|चलो/,['F:1200']],[/peeche|पीछे|back/,['B:1200']],
   [/left|baay|बाएं|बायें|लेफ्ट/,['L:600']],[/right|daay|दाएं|दायें|राइट/,['R:600']]
 ];
-function handleVoice(t){info('🎤 '+t);for(const [re,cmds] of VOICE)if(re.test(t)){stopModes();runCmds(cmds);return}}
+function handleVoice(t){
+  info('🎤 '+t);
+  for(const [re,cmds] of VOICE)if(re.test(t)){cancelCmds();stopModes();runCmds(cmds);return}
+}
 
 /* ===== Tilt ===== */
 const TILT_INVERT=false;let n0=null,lastTilt=0;
 function onTilt(e){
   const now=Date.now();if(now-lastTilt<150)return;lastTilt=now;
-  if(e.beta==null)return;
+  if(e.beta==null||e.gamma==null)return;
   if(n0===null)n0={b:e.beta,g:e.gamma};
   let db=e.beta-n0.b,dg=e.gamma-n0.g;if(TILT_INVERT){db=-db;dg=-dg}
   let c='S';
@@ -289,19 +496,30 @@ function onTilt(e){
   driveCmd(c,false);
 }
 mkToggle('bTilt','drive',async()=>{
-  try{if(typeof DeviceOrientationEvent!=='undefined'&&DeviceOrientationEvent.requestPermission){if(await DeviceOrientationEvent.requestPermission()!=='granted')return false}}catch(e){}
-  n0=null;sendRaw('M:0');window.addEventListener('deviceorientation',onTilt);
+  if(!('DeviceOrientationEvent' in window)){info('❌ Orientation sensor is device mein nahi mila');return false}
+  try{if(DeviceOrientationEvent.requestPermission){if(await DeviceOrientationEvent.requestPermission()!=='granted')return false}}catch(e){return false}
+  n0=null;if(connected)sendRaw('M:0');window.addEventListener('deviceorientation',onTilt);
   info('Tilt ON: jis position mein phone hai wahi neutral. Aage jhukao = forward');
 },()=>{window.removeEventListener('deviceorientation',onTilt);driveCmd('S',false)});
 
 /* ===== Camera + Gesture ===== */
 const cam=$('cam');
+let faceBusyAdd=false;
 async function getCam(){
   if(!navigator.mediaDevices){throw new Error('Camera ke liye https chahiye (ya Chrome flag)')}
   if(!cam.srcObject){cam.srcObject=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'}});await cam.play()}
 }
-let hand=null,gTimer=null;
-mkToggle('bGest','drive',async()=>{
+function releaseCam(){
+  if(cam.srcObject){
+    cam.srcObject.getTracks().forEach(t=>{try{t.stop()}catch(_){}});
+    cam.srcObject=null;
+  }
+}
+function maybeReleaseCam(){
+  if(!tGest.get()&&!tFace.get()&&!faceBusyAdd)releaseCam();
+}
+let hand=null,gTimer=null,gBusy=false,lastGest='S';
+const tGest=mkToggle('bGest','drive',async()=>{
   try{
     info('Gesture model load ho raha hai...');await getCam();
     if(!hand){
@@ -309,23 +527,40 @@ mkToggle('bGest','drive',async()=>{
       const fs=await V.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
       hand=await V.HandLandmarker.createFromOptions(fs,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task'},runningMode:'VIDEO',numHands:1});
     }
-    sendRaw('M:0');
+    if(connected)sendRaw('M:0');
+    lastGest='';
     gTimer=setInterval(()=>{
-      const r=hand.detectForVideo(cam,performance.now());let c='S';
-      if(r.landmarks&&r.landmarks[0]){
-        const L=r.landmarks[0];let n=0;
-        [[8,6],[12,10],[16,14],[20,18]].forEach(([t,p])=>{if(L[t].y<L[p].y)n++});
-        c=['S','F','B','L','R'][n];
-      }
-      driveCmd(c,false);
+      if(gBusy||!cam.srcObject||cam.readyState<2)return;
+      gBusy=true;
+      try{
+        const r=hand.detectForVideo(cam,performance.now());let c='S';
+        if(r.landmarks&&r.landmarks[0]){
+          const L=r.landmarks[0];let n=0;
+          [[8,6],[12,10],[16,14],[20,18]].forEach(([t,p])=>{if(L[t].y<L[p].y)n++});
+          c=['S','F','B','L','R'][n];
+        }
+        if(c!=='S'||lastGest!=='S'){driveCmd(c,false);lastGest=c}
+      }catch(e){}finally{gBusy=false}
     },200);
     info('✋ Gesture: 0 ungli=stop, 1=aage, 2=peeche, 3=left, 4=right');
-  }catch(e){info('Gesture error: '+e.message);return false}
-},()=>{clearInterval(gTimer);driveCmd('S',false)});
+  }catch(e){maybeReleaseCam();info('Gesture error: '+e.message);return false}
+},()=>{clearInterval(gTimer);gTimer=null;gBusy=false;driveCmd('S',false);setTimeout(maybeReleaseCam,0)});
 
 /* ===== Face greet ===== */
-let faces=JSON.parse(localStorage.armcarFaces||'[]'),faceReady=false,fTimer=null,fBusy=false,lastGreet={};
+const validFaces=a=>Array.isArray(a)&&a.every(f=>f&&typeof f.name==='string'&&Array.isArray(f.d)&&f.d.length===128);
+let faces=loadJSON('armcarFaces',[],validFaces),faceReady=false,fTimer=null,fBusy=false,lastGreet={};
 const FACE_URL='https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.13/model/';
+function renderFaces(){
+  const el=$('faceList');el.innerHTML='';
+  if(!faces.length){el.textContent='';return}
+  faces.forEach((f,idx)=>{
+    const row=document.createElement('div');row.className='face-item';
+    const lbl=document.createElement('span');lbl.textContent=f.name;
+    const del=document.createElement('button');del.className='btn xs';del.textContent='Hatao';
+    del.addEventListener('click',()=>{faces.splice(idx,1);saveJSON('armcarFaces',faces);renderFaces();$('faceout').textContent='Chehra hata diya (total '+faces.length+')'});
+    row.appendChild(lbl);row.appendChild(del);el.appendChild(row);
+  });
+}
 async function loadFace(){
   if(faceReady)return;
   await loadScript('https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.13/dist/face-api.js');
@@ -335,12 +570,12 @@ async function loadFace(){
   faceReady=true;
 }
 const detectFace=()=>faceapi.detectSingleFace(cam,new faceapi.TinyFaceDetectorOptions()).withFaceLandmarks().withFaceDescriptor();
-mkToggle('bFace',null,async()=>{
+const tFace=mkToggle('bFace',null,async()=>{
   try{
     $('faceout').textContent='Camera + model load ho raha hai...';
     await getCam();await loadFace();
     fTimer=setInterval(async()=>{
-      if(fBusy)return;fBusy=true;
+      if(fBusy||!cam.srcObject||cam.readyState<2)return;fBusy=true;
       try{
         const r=await detectFace();
         if(!r){$('faceout').textContent='Chehra nahi dikha';return}
@@ -353,29 +588,38 @@ mkToggle('bFace',null,async()=>{
         }else $('faceout').textContent='Anjaan chehra';
       }catch(e){}finally{fBusy=false}
     },900);
-  }catch(e){$('faceout').textContent='Face error: '+e.message;return false}
-},()=>{clearInterval(fTimer);$('faceout').textContent='Face band'});
+  }catch(e){maybeReleaseCam();$('faceout').textContent='Face error: '+e.message;return false}
+},()=>{clearInterval(fTimer);fTimer=null;fBusy=false;$('faceout').textContent='Face band';setTimeout(maybeReleaseCam,0)});
 $('bAdd').addEventListener('click',async()=>{
   flash($('bAdd'));const n=$('pname').value.trim();
   if(!n){$('faceout').textContent='Pehle naam likho';return}
-  try{await getCam();await loadFace();const r=await detectFace();
+  faceBusyAdd=true;
+  try{
+    await getCam();await loadFace();const r=await detectFace();
     if(!r){$('faceout').textContent='Chehra nahi dikha, camera ke saamne aao';return}
-    faces.push({name:n,d:Array.from(r.descriptor)});localStorage.armcarFaces=JSON.stringify(faces);
+    faces.push({name:n,d:Array.from(r.descriptor)});saveJSON('armcarFaces',faces);renderFaces();
     $('faceout').textContent='✅ Saved: '+n+' (total '+faces.length+')';
   }catch(e){$('faceout').textContent='Error: '+e.message}
+  finally{faceBusyAdd=false;maybeReleaseCam()}
 });
-$('bClr').addEventListener('click',()=>{flash($('bClr'));faces=[];localStorage.armcarFaces='[]';$('faceout').textContent='Sab chehre hata diye'});
-  /* ===== TF Brain ===== */
-let tfModel=null,tfTimer=null;const tfOn=()=>tTf.get();
+$('bClr').addEventListener('click',()=>{flash($('bClr'));faces=[];saveJSON('armcarFaces',faces);renderFaces();$('faceout').textContent='Sab chehre hata diye'});
+renderFaces();
+
+/* ===== TF Brain ===== */
+let tfModel=null,tfTimer=null,tfTraining=false;const tfOn=()=>tTf.get();
 $('bTfTrain').addEventListener('click',async()=>{
+  if(tfTraining)return;
   flash($('bTfTrain'));
-  if(samples.length<30){$('aiout').textContent=`Data kam hai (${samples.length}). Robot ko manually D-pad se chalao (kam se kam 30 samples).`;return}
+  if(samples.length<30){$('aiout').textContent=`Data kam hai (${samples.length}/30). Robot ko manually D-pad se chalao.`;return}
+  tfTraining=true;$('bTfTrain').disabled=true;
+  let xs=null,ys=null;
   try{
     $('aiout').textContent='TF load ho raha hai...';
     await loadScript('https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js');
-    localStorage.armcarSamples=JSON.stringify(samples);
-    const xs=tf.tensor2d(samples.map(s=>s.x));
-    const ys=tf.oneHot(tf.tensor1d(samples.map(s=>s.y),'int32'),4);
+    persistSamples(true);
+    xs=tf.tensor2d(samples.map(s=>s.x));
+    ys=tf.oneHot(tf.tensor1d(samples.map(s=>s.y),'int32'),4);
+    if(tfModel){tfModel.dispose();tfModel=null}
     tfModel=tf.sequential();
     tfModel.add(tf.layers.dense({units:12,activation:'relu',inputShape:[3]}));
     tfModel.add(tf.layers.dense({units:4,activation:'softmax'}));
@@ -384,60 +628,79 @@ $('bTfTrain').addEventListener('click',async()=>{
     await tfModel.save('localstorage://armcar-brain');
     $('aiout').textContent=`✅ TF Brain trained (${samples.length} samples). Ab "TF Brain ON" dabao.`;
   }catch(e){$('aiout').textContent='TF error: '+e.message}
+  finally{if(xs)xs.dispose();if(ys)ys.dispose();tfTraining=false;$('bTfTrain').disabled=false}
 });
 const tTf=mkToggle('bTf','drive',async()=>{
+  if(!connected){$('aiout').textContent='❌ Pehle Connect BLE ya Connect WiFi dabao';return false}
   try{
     await loadScript('https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js');
     if(!tfModel)tfModel=await tf.loadLayersModel('localstorage://armcar-brain');
   }catch(e){$('aiout').textContent='Pehle TF Train karo';return false}
   if(!sendRaw('M:0'))return false;
   tfTimer=setInterval(()=>{
-    if(!ir.known)return;
+    if(!ir.known||!tfModel||!connected)return;
     const a=tf.tidy(()=>tfModel.predict(tf.tensor2d([[ir.f,ir.l,ir.r]])).argMax(1).dataSync()[0]);
     sendRaw('D:'+'FBLR'[a]);
   },250);
   $('aiout').textContent='🧠 TF Brain chal raha hai';
-},()=>{clearInterval(tfTimer);driveCmd('S',false)});
+},()=>{clearInterval(tfTimer);tfTimer=null;if(connected)driveCmd('S',false)});
 
 /* ===== AI Assistant (Gemini) ===== */
-const GEMINI_MODEL='gemini-2.0-flash';
-$('apikey').value=localStorage.armcarKey||'';
+const DEFAULT_GEMINI_MODEL='gemini-3.5-flash-lite';
+try{$('apikey').value=localStorage.getItem('armcarKey')||'';}catch(_){}
+try{const savedM=localStorage.getItem('armcarModel');if(savedM&&[...$('aiModel').options].some(o=>o.value===savedM))$('aiModel').value=savedM;else $('aiModel').value=DEFAULT_GEMINI_MODEL;}catch(_){}
+$('aiModel').addEventListener('change',()=>{try{localStorage.setItem('armcarModel',$('aiModel').value)}catch(_){}});
+$('bClrKey').addEventListener('click',()=>{$('apikey').value='';try{localStorage.removeItem('armcarKey')}catch(_){}$('aiout').textContent='API key hata di gayi'});
+
 async function runCmds(list){
-  for(const c of list){
-    const [k,v]=c.split(':');const ms=Math.min(+v||1000,3000);
-    if(k.length===1&&'FBLR'.includes(k))await timedDrive(k,ms);
+  if(!Array.isArray(list)||!list.length)return;
+  const myId=++cmdRunId;
+  for(const rawItem of list){
+    if(myId!==cmdRunId)break;
+    if(typeof rawItem!=='string')continue;
+    const [k,v]=rawItem.trim().toUpperCase().split(':');
+    const parsed=Number(v);
+    const ms=Number.isFinite(parsed)?Math.min(Math.max(parsed,100),3000):1000;
+    if(k.length===1&&'FBLR'.includes(k)){if(!await timedDrive(k,ms,myId))break}
     else if(k==='STOP')driveCmd('S',false);
     else if(k==='GRIP_OPEN')sendRaw('GO');
     else if(k==='GRIP_CLOSE')sendRaw('GC');
-    else if(k==='HOME'){sendRaw('H');await sleep(1500)}
+    else if(k==='HOME'){if(sendRaw('H'))for(let i=0;i<6;i++){const sl=$('arm'+i);if(sl)sl.value=90;$('av'+i).textContent='90'}await sleep(1500)}
     else if(k==='PICK'){sendRaw('P');await sleep(4500)}
     else if(k==='DROP'){sendRaw('X');await sleep(4500)}
-    else if(k==='WAIT')await sleep(ms);
+    else if(k==='WAIT'){
+      const t0=Date.now();while(Date.now()-t0<ms){if(myId!==cmdRunId)break;await sleep(100)}
+    }
   }
 }
 $('bAsk').addEventListener('click',async()=>{
   flash($('bAsk'));
-  const key=$('apikey').value.trim(),text=$('aiq').value.trim();
+  const key=$('apikey').value.trim(),text=$('aiq').value.trim(),model=$('aiModel').value||DEFAULT_GEMINI_MODEL;
   if(!key||!text){$('aiout').textContent='API key aur command dono likho';return}
-  localStorage.armcarKey=key;$('aiout').textContent='Soch raha hoon...';
-  const sys='Tum ArmCar robot ke assistant ho (4WD car + arm). Sirf JSON do: {"say":"chhota Hinglish jawab","cmds":[...]}. cmds mein sirf ye strings: "F:ms","B:ms","L:ms","R:ms" (ms max 3000), "STOP","GRIP_OPEN","GRIP_CLOSE","HOME","PICK","DROP","WAIT:ms". Agar koi robot command nahi hai to cmds khali rakho.';
+  try{localStorage.setItem('armcarKey',key)}catch(_){}
+  $('bAsk').disabled=true;$('aiout').textContent='Soch raha hoon ('+model+')...';
+  const sys='Tum ArmCar robot ke assistant ho (4WD car + arm). Sirf JSON do: {"say":"chhota Hinglish jawab","cmds":[...]}. cmds mein sirf ye strings: "F:ms","B:ms","L:ms","R:ms" (ms 100-3000), "STOP","GRIP_OPEN","GRIP_CLOSE","HOME","PICK","DROP","WAIT:ms". Agar koi robot command nahi hai to cmds khali rakho.';
   try{
-    const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(key)}`,{
+    const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`,{
       method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({systemInstruction:{parts:[{text:sys}]},contents:[{role:'user',parts:[{text}]}],generationConfig:{responseMimeType:'application/json'}})
     });
-    const j=await r.json();if(!r.ok)throw new Error(j.error?.message||r.status);
-    const out=JSON.parse(j.candidates[0].content.parts[0].text);
+    const j=await r.json();if(!r.ok)throw new Error(j.error?.message||('HTTP '+r.status));
+    const txt=j.candidates?.[0]?.content?.parts?.[0]?.text;
+    if(!txt)throw new Error('Empty AI response');
+    const out=JSON.parse(txt);
     $('aiout').textContent='🤖 '+(out.say||'ok');speak(out.say||'');happy();
-    stopModes();await runCmds(out.cmds||[]);
+    cancelCmds();stopModes();await runCmds(Array.isArray(out.cmds)?out.cmds:[]);
   }catch(e){$('aiout').textContent='AI error: '+e.message}
+  finally{$('bAsk').disabled=false}
 });
 
 /* ===== Simulation + RL ===== */
 const N=12,C=28,cv=$('sim'),cx=cv.getContext('2d');cv.width=cv.height=N*C;
 const DX=[0,1,0,-1],DY=[-1,0,1,0];
+const validQ=a=>Array.isArray(a)&&a.length===8&&a.every(r=>Array.isArray(r)&&r.length===3&&r.every(Number.isFinite));
 let grid,bot={x:1,y:1,d:1};
-let Q=JSON.parse(localStorage.armcarQ||'null')||Array.from({length:8},()=>[0,0,0]);
+let Q=loadJSON('armcarQ',null,validQ)||Array.from({length:8},()=>[0,0,0]);
 const best=r=>r.indexOf(Math.max(...r));
 const blocked=(x,y)=>!grid[y]||grid[y][x]!==0;
 function makeGrid(){return Array.from({length:N},(_,y)=>Array.from({length:N},(_,x)=>(x==0||y==0||x==N-1||y==N-1||(Math.random()<.14&&(x>2||y>2)))?1:0))}
@@ -476,25 +739,31 @@ function trainQ(n){
       if(ep>=n-20){tot+=r;cnt++}
     }
   }
-  newMap();return tot/cnt;
+  newMap();return cnt?tot/cnt:0;
 }
 $('bTrain').addEventListener('click',()=>{
-  flash($('bTrain'));$('simout').textContent='Training...';
+  flash($('bTrain'));tW.set(false);$('simout').textContent='Training...';
   setTimeout(()=>{const s=trainQ(300);$('simout').textContent=`✅ Train done. Avg reward/step: ${s.toFixed(2)} (max 1.0)`},30);
 });
 let wTimer=null;
 const tW=mkToggle('bWatch','sim',()=>{
   let n=0;newMap();
   wTimer=setInterval(()=>{step(bot,best(Q[sense(bot)]));drawSim();if(++n>300)tW.set(false)},150);
-},()=>{clearInterval(wTimer)});
+},()=>{clearInterval(wTimer);wTimer=null});
 $('bMap').addEventListener('click',()=>{flash($('bMap'));newMap()});
-$('bReset').addEventListener('click',()=>{flash($('bReset'));Q=Array.from({length:8},()=>[0,0,0]);$('simout').textContent='AI reset ho gaya'});
+$('bReset').addEventListener('click',()=>{flash($('bReset'));tW.set(false);Q=Array.from({length:8},()=>[0,0,0]);$('simout').textContent='AI reset ho gaya'});
 $('bSend').addEventListener('click',()=>{
-  flash($('bSend'));const pol=Q.map(best);
+  flash($('bSend'));
+  if(Q.every(r=>r.every(v=>v===0))){$('simout').textContent='⚠ Pehle Train 300 ya Load dabao (policy abhi khali hai)';return}
+  const pol=Q.map(best);
   if(sendRaw('Q:'+pol.join(',')))$('simout').textContent='Policy robot ko bheji: '+pol.join(',');
 });
-$('bSave').addEventListener('click',()=>{flash($('bSave'));localStorage.armcarQ=JSON.stringify(Q);$('simout').textContent='Saved ✔'});
-$('bLoad').addEventListener('click',()=>{flash($('bLoad'));const q=localStorage.armcarQ;if(q){Q=JSON.parse(q);$('simout').textContent='Loaded ✔'}else $('simout').textContent='Koi saved AI nahi'});
+$('bSave').addEventListener('click',()=>{flash($('bSave'));$('simout').textContent=saveJSON('armcarQ',Q)?'Saved ✔':'Save fail (storage full/blocked)'});
+$('bLoad').addEventListener('click',()=>{
+  flash($('bLoad'));tW.set(false);
+  const q=loadJSON('armcarQ',null,validQ);
+  if(q){Q=q;$('simout').textContent='Loaded ✔'}else $('simout').textContent='Koi valid saved AI nahi';
+});
 
 /* ===== 2-phone WebRTC camera (WiFi mode) ===== */
 let myRole='ctrl',pc=null,localStream=null,pendIce=[];
@@ -503,7 +772,22 @@ function sig(o){
   if(link==='wifi'&&ws&&ws.readyState===1){ws.send('RTC:'+JSON.stringify(o));return true}
   info('Video ke liye pehle Connect WiFi karo');return false;
 }
+function stopLocalCam(){
+  if(localStream){localStream.getTracks().forEach(t=>{try{t.stop()}catch(_){}});localStream=null}
+  $('localVideo').srcObject=null;$('bStartCam').classList.remove('on');
+}
+function closePc(){
+  if(pc){try{pc.close()}catch(_){}pc=null}
+  pendIce=[];
+}
 function switchRole(r){
+  if(r===myRole)return;
+  cancelCmds();stopModes();
+  if(r==='robot'){
+    tVoice.set(false);tFace.set(false);tW.set(false);releaseCam();closePc();
+  }else{
+    stopLocalCam();closePc();
+  }
   myRole=r;
   $('viewRobot').style.display=r==='robot'?'block':'none';
   $('viewCtrl').style.display=r==='robot'?'none':'block';
@@ -514,6 +798,7 @@ $('bRoleRobot').addEventListener('click',()=>switchRole('robot'));
 $('bStartCam').addEventListener('click',async()=>{
   try{
     if(!navigator.mediaDevices)throw new Error('Camera ke liye https ya Chrome flag chahiye');
+    stopLocalCam();
     localStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:640,height:480},audio:false});
     $('localVideo').srcObject=localStream;$('bStartCam').classList.add('on');
     info('Robot camera ready. Controller phone se Connect Video Stream dabao.');
@@ -521,18 +806,26 @@ $('bStartCam').addEventListener('click',async()=>{
 });
 $('bStream').addEventListener('click',()=>{flash($('bStream'));if(sig({from:'ctrl',type:'REQUEST'}))info('Video maang raha hoon...')});
 async function flushIce(){for(const c of pendIce){try{await pc.addIceCandidate(c)}catch(e){}}pendIce=[]}
+function wirePcState(peer){
+  peer.onconnectionstatechange=()=>{
+    if(pc!==peer)return;
+    if(peer.connectionState==='failed'||peer.connectionState==='disconnected')info('⚠ Video stream '+peer.connectionState);
+    else if(peer.connectionState==='connected')info('📹 Live video connected');
+  };
+}
 async function handleRTC(m){
-  if(m.from===myRole)return;
+  if(!m||m.from===myRole)return;
+  if(myRole==='ctrl'&&m.type==='NO_CAM'){info('⚠ Robot phone par pehle "Start Camera Stream" dabao');return}
   if(myRole==='robot'&&m.type==='REQUEST'){
-    if(!localStream){info('Pehle Start Camera Stream dabao');return}
-    if(pc)pc.close();pc=new RTCPeerConnection(rtcCfg);pendIce=[];
+    if(!localStream){info('Pehle Start Camera Stream dabao');sig({from:'robot',type:'NO_CAM'});return}
+    closePc();pc=new RTCPeerConnection(rtcCfg);wirePcState(pc);
     localStream.getTracks().forEach(t=>pc.addTrack(t,localStream));
     pc.onicecandidate=e=>{if(e.candidate)sig({from:'robot',candidate:e.candidate})};
     const o=await pc.createOffer();await pc.setLocalDescription(o);sig({from:'robot',offer:o});
     info('Video controller ko bhej raha hoon');
   }else if(myRole==='ctrl'&&m.offer){
-    if(pc)pc.close();pc=new RTCPeerConnection(rtcCfg);pendIce=[];
-    pc.ontrack=e=>{$('remoteVideo').srcObject=e.streams[0];info('📹 Live video connected')};
+    closePc();pc=new RTCPeerConnection(rtcCfg);wirePcState(pc);
+    pc.ontrack=e=>{const rv=$('remoteVideo');rv.srcObject=e.streams[0];rv.play().catch(()=>{});info('📹 Live video connected')};
     pc.onicecandidate=e=>{if(e.candidate)sig({from:'ctrl',candidate:e.candidate})};
     await pc.setRemoteDescription(m.offer);await flushIce();
     const a=await pc.createAnswer();await pc.setLocalDescription(a);sig({from:'ctrl',answer:a});
