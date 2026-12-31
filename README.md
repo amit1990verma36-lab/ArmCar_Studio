@@ -1,7 +1,7 @@
-# ArmCar Control (`Armcar_final`)
+# ArmCar Studio (`ArmCar_Studio`)
 
-Single-file web controller for an ESP32 4WD Robot Car + 6-DOF Arm (`index.html`), hosted on GitHub Pages:
-https://amit1990verma36-lab.github.io/Armcar_final/
+Single-file luxury PWA controller for an ESP32 4WD Robot Car + 6-DOF Arm (`index.html`), hosted on GitHub Pages:
+https://amit1990verma36-lab.github.io/ArmCar_Studio/
 
 ## Modes & Features
 - **BLE Mode (HTTPS / GitHub Pages + Android Chrome):** Connects via Nordic UART Service (`6e400001-b5a3-f393-e0a9-e50e24dcca9e`) with auto-reconnect and bounded command queue (Stop flushes queued drive commands).
