@@ -441,6 +441,7 @@ canvas#sim{
             <button class="btn sm" id="bVoice" type="button">Voice (hi-IN)</button>
             <button class="btn sm" id="bGest" type="button">Gesture Cam</button>
             <button class="btn sm" id="bTilt" type="button">Tilt Gyro</button>
+            <button class="btn gold sm" id="bVisQuick" type="button">Vision Auto-Pilot</button>
           </div>
         </div>
 
@@ -630,6 +631,66 @@ canvas#sim{
           </div>
           <div class="out-box" id="faceout">Face Greet ON dabao (camera aur gesture safely ek hi stream share karte hain).</div>
           <div id="faceList"></div>
+        </div>
+      </div>
+
+      <!-- Vision Auto-Pilot (Autonomous Camera Brain) -->
+      <div class="card" style="margin-top:14px">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">Vision Auto-Pilot (Autonomous Camera Brain)</h2>
+            <div class="card-sub">Bina kuch bole live camera dekhkar obstacles avoid &amp; self-drive (COCO-SSD Local ya Gemini Vision)</div>
+          </div>
+          <span class="badge" id="visBadge" style="font-family:ui-monospace,monospace;font-size:10px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);color:var(--muted)">IDLE</span>
+        </div>
+
+        <div class="grid-2" style="align-items:start">
+          <div>
+            <div style="position:relative;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:#05070b;aspect-ratio:4/3;display:flex;align-items:center;justify-content:center">
+              <canvas id="visCanvas" width="480" height="360" style="width:100%;height:100%;display:block"></canvas>
+              <span id="visPlaceholder" style="position:absolute;color:var(--muted);font-size:12px;letter-spacing:.06em;text-transform:uppercase;text-align:center;padding:12px">Vision Auto-Pilot Standby — Press ON</span>
+              <span id="visDecision" style="position:absolute;top:10px;left:10px;background:rgba(9,11,15,.85);border:1px solid rgba(212,175,106,.55);color:#edd090;font-family:ui-monospace,monospace;font-size:11px;font-weight:700;padding:4px 10px;border-radius:999px;display:none">■ STOP</span>
+            </div>
+          </div>
+
+          <div>
+            <div class="row-inline" style="margin-bottom:8px;gap:10px;display:flex;align-items:center">
+              <label style="font-size:11px;color:var(--muted);width:68px;flex-shrink:0">AI Brain</label>
+              <select id="visEngine" style="flex:1;min-width:0;width:100%">
+                <option value="coco" selected>COCO-SSD (Local • No API Key)</option>
+                <option value="gemini">Gemini Vision (Smart AI • Key)</option>
+              </select>
+            </div>
+            <div class="row-inline" style="margin-bottom:8px;gap:10px;display:flex;align-items:center">
+              <label style="font-size:11px;color:var(--muted);width:68px;flex-shrink:0">Camera</label>
+              <select id="visSrc" style="flex:1;min-width:0;width:100%">
+                <option value="auto" selected>Auto (WebRTC → Phone Cam)</option>
+                <option value="local">Phone Local Camera</option>
+                <option value="remote">Robot WebRTC Stream</option>
+              </select>
+            </div>
+            <div class="row-inline" style="margin-bottom:8px;gap:10px;display:flex;align-items:center">
+              <label style="font-size:11px;color:var(--muted);width:68px;flex-shrink:0">Loop Delay</label>
+              <input type="range" id="visInt" min="600" max="4500" step="100" value="900" style="flex:1;min-width:0">
+              <strong id="visIntLbl" style="font-size:11px;min-width:34px;text-align:right;flex-shrink:0">0.9s</strong>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:12px;margin:8px 0 10px;font-size:11.5px;color:var(--muted)">
+              <label style="display:inline-flex;align-items:center;gap:5px"><input type="checkbox" id="visSilent" checked> Silent (bina bole)</label>
+              <label style="display:inline-flex;align-items:center;gap:5px"><input type="checkbox" id="visIrGuard" checked> IR Safety Override</label>
+              <label style="display:inline-flex;align-items:center;gap:5px"><input type="checkbox" id="visLearn" checked> Auto-Learn Log</label>
+            </div>
+            <div class="btn-group">
+              <button class="btn gold sm" id="bVisAuto" type="button">Vision Auto-Pilot ON</button>
+              <button class="btn sm" id="bVisClr" type="button">Reset Stats</button>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px;text-align:center">
+              <div style="padding:6px;border:1px solid var(--line);border-radius:8px;background:rgba(255,255,255,.02)"><div style="font-size:9px;color:var(--muted);text-transform:uppercase">Steps</div><strong id="visSteps" style="font-size:13px;color:#edd090">0</strong></div>
+              <div style="padding:6px;border:1px solid var(--line);border-radius:8px;background:rgba(255,255,255,.02)"><div style="font-size:9px;color:var(--muted);text-transform:uppercase">Avoids</div><strong id="visAvoids" style="font-size:13px;color:#f87171">0</strong></div>
+              <div style="padding:6px;border:1px solid var(--line);border-radius:8px;background:rgba(255,255,255,.02)"><div style="font-size:9px;color:var(--muted);text-transform:uppercase">Latency</div><strong id="visLat" style="font-size:13px">–</strong></div>
+              <div style="padding:6px;border:1px solid var(--line);border-radius:8px;background:rgba(255,255,255,.02)"><div style="font-size:9px;color:var(--muted);text-transform:uppercase">Learned</div><strong id="visMem" style="font-size:13px;color:#34d399">0</strong></div>
+            </div>
+            <div class="out-box" id="visOut" style="margin-top:8px">COCO-SSD mode bina API key ke objects detect karke Left / Center / Right zone choose karta hai. Connected na hone par <strong>Sim Only</strong> checkbox ON karke live test kar sakte hain.</div>
+          </div>
         </div>
       </div>
     </section>
@@ -1048,7 +1109,7 @@ async function getCam(){
   if(!cam.srcObject){cam.srcObject=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'}});await cam.play()}
 }
 function releaseCam(){if(cam.srcObject){cam.srcObject.getTracks().forEach(t=>{try{t.stop()}catch(_){}});cam.srcObject=null}}
-function maybeReleaseCam(){if(!tGest.get()&&!tFace.get()&&!faceBusyAdd)releaseCam()}
+function maybeReleaseCam(){if(!tGest.get()&&!tFace.get()&&!(typeof tVisAuto!=='undefined'&&tVisAuto.get())&&!faceBusyAdd)releaseCam()}
 
 let hand=null,gTimer=null,gBusy=false,lastGest='S';
 const tGest=mkToggle('bGest','drive',async()=>{
@@ -1565,6 +1626,201 @@ if(['drive','ai','rl','vision','wiring'].includes(initHash)){
   const tBtn=document.querySelector(`.tab[data-tab="${initHash}"]`);
   if(tBtn)tBtn.click();
 }
+
+/* ===== Vision Auto-Pilot (COCO-SSD Local + Gemini Vision) ===== */
+const visCv=$('visCanvas'),visCtx=visCv?visCv.getContext('2d'):null;
+let cocoModel=null,visTimer=null,visBusy=false,visUsingLocalCam=false;
+let visSteps=0,visAvoids=0;
+let visMem=loadJSON('armcarVisMem',[],a=>Array.isArray(a));
+const VIS_ACT_LBL={F:'▲ FWD',L:'◄ LEFT',R:'► RIGHT',B:'▼ BACK',S:'■ STOP'};
+function updateVisStats(lat){
+  $('visSteps').textContent=String(visSteps);
+  $('visAvoids').textContent=String(visAvoids);
+  $('visMem').textContent=String(visMem.length);
+  if(lat!==undefined)$('visLat').textContent=lat+'ms';
+}
+updateVisStats();
+$('visInt').addEventListener('input',e=>{
+  const ms=+e.target.value;$('visIntLbl').textContent=(ms/1000).toFixed(1)+'s';
+  if(typeof tVisAuto!=='undefined'&&tVisAuto.get()){clearInterval(visTimer);visTimer=setInterval(visTick,ms)}
+});
+$('bVisClr').addEventListener('click',()=>{
+  visSteps=0;visAvoids=0;visMem=[];saveJSON('armcarVisMem',visMem);updateVisStats();
+  $('visLat').textContent='–';$('visOut').textContent='Vision stats & learned log clear ho gaya.';
+});
+function pickArmCarVideo(){
+  const mode=$('visSrc').value;
+  const rem=$('remoteVideo');
+  const remOk=rem&&rem.srcObject&&rem.readyState>=2;
+  const locOk=cam&&cam.srcObject&&cam.readyState>=2;
+  if(mode==='remote')return remOk?rem:null;
+  if(mode==='local')return locOk?cam:null;
+  return remOk?rem:(locOk?cam:null);
+}
+function drawVisHud(src,preds,action,reason){
+  if(!visCtx||!src)return;
+  const W=visCv.width,H=visCv.height;
+  visCtx.drawImage(src,0,0,W,H);
+  // Subtle L | C | R zone guides
+  visCtx.strokeStyle='rgba(212,175,106,0.45)';visCtx.lineWidth=1.5;visCtx.setLineDash([6,5]);
+  visCtx.beginPath();visCtx.moveTo(W/3,0);visCtx.lineTo(W/3,H);visCtx.moveTo(W*2/3,0);visCtx.lineTo(W*2/3,H);visCtx.stroke();
+  visCtx.setLineDash([]);
+  visCtx.font='bold 11px ui-monospace,monospace';visCtx.fillStyle='rgba(237,208,144,0.85)';
+  visCtx.fillText('LEFT',10,H-10);visCtx.fillText('CENTER',W/2-22,H-10);visCtx.fillText('RIGHT',W-48,H-10);
+  if(Array.isArray(preds)&&src.videoWidth>0){
+    const sx=W/src.videoWidth,sy=H/src.videoHeight;
+    for(const p of preds){
+      if(!p||p.score<0.42)continue;
+      const [bx,by,bw,bh]=p.bbox;
+      const x=bx*sx,y=by*sy,w=bw*sx,h=bh*sy;
+      const cx=x+w/2;
+      const inCenter=cx>=W/3&&cx<=W*2/3;
+      visCtx.strokeStyle=inCenter?'#f87171':'#34d399';visCtx.lineWidth=2.2;
+      visCtx.strokeRect(x,y,w,h);
+      const lbl=`${p.class} ${Math.round(p.score*100)}%`;
+      const tw=visCtx.measureText(lbl).width+10;
+      visCtx.fillStyle=inCenter?'rgba(220,38,38,0.88)':'rgba(5,150,105,0.85)';
+      visCtx.fillRect(x,Math.max(0,y-18),tw,17);
+      visCtx.fillStyle='#fff';visCtx.fillText(lbl,x+5,Math.max(12,y-6));
+    }
+  }
+  const dec=$('visDecision');
+  if(dec){dec.style.display='inline-block';dec.textContent=`${VIS_ACT_LBL[action]||action}${reason?' • '+reason.slice(0,22):''}`}
+  $('visPlaceholder').style.display='none';
+}
+function decideFromBoxes(preds,vw,vh){
+  let occ=[0,0,0],labels=[];
+  for(const p of preds){
+    if(!p||p.score<0.42)continue;
+    const [x,y,w,h]=p.bbox;
+    const area=(w*h)/Math.max(1,vw*vh);
+    const weight=Math.min(1,area*3.2+(h/Math.max(1,vh))*0.45);
+    if(x<vw/3)occ[0]=Math.max(occ[0],weight);
+    if(x<vw*2/3&&x+w>vw/3)occ[1]=Math.max(occ[1],weight);
+    if(x+w>vw/3*2)occ[2]=Math.max(occ[2],weight);
+    labels.push(`${p.class}:${Math.round(p.score*100)}%`);
+  }
+  const cBlk=occ[1]>0.34,lBlk=occ[0]>0.38,rBlk=occ[2]>0.38;
+  let action='F',reason=labels.length?labels.slice(0,2).join(', '):'Path clear';
+  if(cBlk){
+    if(occ[1]>0.78&&lBlk&&rBlk){action='B';reason='Blocked close!'}
+    else if(occ[0]<=occ[2]){action='L';reason='Obj center → Left'}
+    else{action='R';reason='Obj center → Right'}
+  }else if(lBlk&&!rBlk){action='R';reason='Left obj → Right'}
+  else if(rBlk&&!lBlk){action='L';reason='Right obj → Left'}
+  return {action,reason,occ};
+}
+async function visAskGemini(src){
+  const key=$('apikey').value.trim(),model=$('aiModel').value||DEFAULT_GEMINI_MODEL;
+  if(!key)throw new Error('Gemini API key missing (AI tab mein key daalein ya COCO-SSD use karein)');
+  const tmp=document.createElement('canvas');tmp.width=320;tmp.height=240;
+  tmp.getContext('2d').drawImage(src,0,0,320,240);
+  const b64=tmp.toDataURL('image/jpeg',0.65).split(',')[1];
+  const prompt='Tum 4WD robot car ka autonomous vision pilot ho. Live front camera frame dekho. Sirf JSON do: {"action":"F"|"L"|"R"|"B"|"S","conf":0..1,"reason":"max 5 words"}. Safe khali rasta ho to F, obstacle aage ho to khali side L/R, bahut close ho to B, unsafe ho to S.';
+  const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`,{
+    method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({contents:[{role:'user',parts:[{text:prompt},{inlineData:{mimeType:'image/jpeg',data:b64}}]}],generationConfig:{responseMimeType:'application/json'}})
+  });
+  const j=await r.json();if(!r.ok)throw new Error(j.error?.message||('HTTP '+r.status));
+  const raw=j.candidates?.[0]?.content?.parts?.[0]?.text||'{}';
+  const out=JSON.parse(raw);
+  const act='FLRBS'.includes(String(out.action||'').toUpperCase())?String(out.action).toUpperCase():'S';
+  return {action:act,reason:String(out.reason||'Gemini decision'),preds:[]};
+}
+async function visTick(){
+  if(visBusy||!tVisAuto.get())return;
+  const src=pickArmCarVideo();
+  if(!src){$('visOut').textContent='Camera frame wait kar raha hai...';return}
+  visBusy=true;const t0=performance.now();
+  try{
+    let action='S',reason='',preds=[],occ=[0,0,0];
+    if($('visEngine').value==='gemini'){
+      const g=await visAskGemini(src);
+      action=g.action;reason=g.reason;preds=g.preds;
+    }else{
+      if(!cocoModel)throw new Error('COCO-SSD model load nahi hua');
+      preds=await cocoModel.detect(src);
+      const d=decideFromBoxes(preds,src.videoWidth||480,src.videoHeight||360);
+      action=d.action;reason=d.reason;occ=d.occ;
+    }
+    // Hardware IR Safety Override
+    if($('visIrGuard').checked&&ir.known&&ir.f&&action==='F'){
+      action=!ir.l?'L':(!ir.r?'R':'B');
+      reason='IR Front Override!';
+    }
+    drawVisHud(src,preds,action,reason);
+    visSteps++;if(action!=='F'&&action!=='S')visAvoids++;
+    if($('visLearn').checked){
+      const key=`${occ[0]>0.35?1:0}${occ[1]>0.35?1:0}${occ[2]>0.35?1:0}:${ir.known?ir.f:0}`;
+      visMem.push({s:key,a:action,t:Date.now()});
+      if(visMem.length>200)visMem.shift();
+      if(visSteps%5===0)saveJSON('armcarVisMem',visMem);
+    }
+    if(!$('visSilent').checked&&action!=='F'){
+      const sp={L:'Left le raha hoon',R:'Right le raha hoon',B:'Peeche hat raha hoon',S:'Ruk gaya'};
+      if(sp[action])speak(sp[action]);
+    }
+    const lat=Math.round(performance.now()-t0);
+    updateVisStats(lat);
+    $('visOut').textContent=`${VIS_ACT_LBL[action]} • ${reason} (${lat}ms${connected?' • LIVE':$('simOnly').checked?' • SIM':' • Preview only'})`;
+    setEyeMood(action==='F'?'happy':'alert',700);
+    if(connected||$('simOnly').checked){
+      driveCmd(action,false);
+    }
+  }catch(e){
+    $('visOut').textContent='Vision Auto-Pilot error: '+e.message;
+    if(connected)driveCmd('S',false);
+  }finally{visBusy=false}
+}
+const tVisAuto=mkToggle('bVisAuto','drive',async()=>{
+  const eng=$('visEngine').value;
+  $('visBadge').textContent='LOADING';$('visBadge').style.color='#fde047';
+  try{
+    const wantMode=$('visSrc').value;
+    const remLive=$('remoteVideo')&&$('remoteVideo').srcObject&&$('remoteVideo').readyState>=2;
+    if(wantMode==='local'||(wantMode==='auto'&&!remLive)){
+      await getCam();visUsingLocalCam=true;
+    }else if(!pickArmCarVideo()){
+      throw new Error('Robot WebRTC stream live nahi hai. Auto/Local camera select karein.');
+    }
+    if(eng==='coco'){
+      $('visOut').textContent='TF.js + COCO-SSD vision model load ho raha hai (pehli baar ~5s)...';
+      await loadScript('https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js');
+      await loadScript('https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js');
+      if(!cocoModel)cocoModel=await cocoSsd.load({base:'lite_mobilenet_v2'});
+    }else if(!$('apikey').value.trim()){
+      throw new Error('Gemini Vision ke liye AI tab mein API key daalein (ya COCO-SSD select karein).');
+    }
+    if(connected)sendRaw('M:0');
+    $('bVisAuto').textContent='Vision Auto-Pilot OFF';
+    $('bVisQuick').classList.add('on');
+    $('visBadge').textContent=eng==='coco'?'COCO LIVE':'GEMINI LIVE';
+    $('visBadge').style.color='#34d399';
+    $('visOut').textContent=`Vision Auto-Pilot ACTIVE (${eng==='coco'?'COCO-SSD Local':'Gemini Vision'}) — bina bole camera dekhkar chal raha hai!`;
+    clearInterval(visTimer);
+    visTimer=setInterval(visTick,+$('visInt').value);
+    visTick();
+  }catch(e){
+    $('visBadge').textContent='IDLE';$('visBadge').style.color='var(--muted)';
+    $('visOut').textContent='Vision start fail: '+e.message;
+    info(e.message);
+    if(visUsingLocalCam){visUsingLocalCam=false;setTimeout(maybeReleaseCam,0)}
+    return false;
+  }
+},()=>{
+  clearInterval(visTimer);visTimer=null;visBusy=false;
+  $('bVisAuto').textContent='Vision Auto-Pilot ON';
+  $('bVisQuick').classList.remove('on');
+  $('visBadge').textContent='IDLE';$('visBadge').style.color='var(--muted)';
+  const dec=$('visDecision');if(dec)dec.style.display='none';
+  if(connected||$('simOnly').checked)driveCmd('S',false);
+  if(visUsingLocalCam){visUsingLocalCam=false;setTimeout(maybeReleaseCam,0)}
+});
+$('bVisQuick').addEventListener('click',()=>{
+  const next=!tVisAuto.get();
+  tVisAuto.set(next);
+  if(next){const tb=document.querySelector('.tab[data-tab="vision"]');if(tb)tb.click()}
+});
 
 // Init
 drawChart();
