@@ -3,143 +3,686 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>ArmCar Control</title>
+<meta name="description" content="Luxury ESP32 4WD Robot ArmCar Controller with BLE, WiFi WebSocket, WebRTC Live Camera, Gemini AI, TensorFlow Brain, RL Q-Learning Simulation, Voice, Gesture, Tilt, and Face Greet.">
+<meta name="theme-color" content="#090b0f">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230b0e14'/%3E%3Crect x='14' y='24' width='14' height='16' rx='7' fill='%23d4af6a'/%3E%3Crect x='36' y='24' width='14' height='16' rx='7' fill='%23d4af6a'/%3E%3C/svg%3E">
+<title>ArmCar Studio — Robotics Control Suite</title>
 <style>
+:root{
+  --bg:#090b0f;
+  --bg-elev:#10141c;
+  --surface:rgba(19,23,31,.88);
+  --surface-2:rgba(26,31,42,.92);
+  --line:rgba(255,255,255,.085);
+  --line-strong:rgba(212,175,106,.42);
+  --ink:#f3efe6;
+  --muted:#9aa3b2;
+  --gold:#d4af6a;
+  --gold-bright:#edd090;
+  --gold-dim:rgba(212,175,106,.14);
+  --ok:#22c55e;
+  --ok-dim:rgba(34,197,94,.16);
+  --err:#ef4444;
+  --err-dim:rgba(239,68,68,.16);
+  --warn:#f59e0b;
+  --cyan:#38bdf8;
+  --radius:18px;
+  --shadow:0 16px 40px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.05);
+}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;background:#0b1220;color:#e6edf7;font-family:system-ui,sans-serif;text-align:center;padding:0 12px 40px;user-select:none;-webkit-user-select:none}
-#bar{position:sticky;top:0;z-index:9;margin:0 -12px 10px;background:#111c33;border-bottom:1px solid #26344f;padding:8px 12px;font-size:13px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 10px}
-#dot{color:#ef4444} #bar.ok #dot{color:#22c55e}
-.card{border:1px solid #26344f;border-radius:22px;padding:14px;margin:14px 0;background:#0d1628}
-.card h3{margin:4px 0 10px}
-.btn{background:#1b2a47;color:#e6edf7;border:1px solid #2c3f66;border-radius:14px;padding:12px 16px;margin:4px;font-size:17px;touch-action:manipulation;cursor:pointer;transition:background .08s}
-.btn:disabled{opacity:.55;cursor:not-allowed}
-.btn.on,.btn:active{background:#16a34a;border-color:#4ade80;color:#fff}
-.btn.stop{background:#7f1d1d;border-color:#ef4444;color:#fff}
-.btn.stop.on,.btn.stop:active{background:#dc2626;border-color:#fca5a5}
-.btn.xs{padding:6px 10px;font-size:13px;border-radius:10px}
-.dp{width:92px;height:76px;font-size:30px;padding:0;touch-action:none}
-input[type=text],input[type=password],select{width:100%;padding:12px;margin:5px 0;border-radius:12px;border:1px solid #2c3f66;background:#0b1220;color:#fff;font-size:16px;user-select:text;-webkit-user-select:text}
+html,body{margin:0;padding:0;min-height:100%}
+body{
+  background:
+    radial-gradient(900px 480px at 12% -10%, rgba(212,175,106,.12), transparent 62%),
+    radial-gradient(760px 420px at 92% 4%, rgba(56,189,248,.07), transparent 60%),
+    linear-gradient(180deg, #07090d 0%, #090b0f 45%, #0c0f15 100%);
+  color:var(--ink);
+  font-family:'SF Pro Display','Inter',system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+  line-height:1.4;
+  padding-bottom:44px;
+  user-select:none;-webkit-user-select:none;
+}
+button,input,select{font-family:inherit;color:inherit}
+
+/* Top Telemetry Header */
+.topbar{
+  position:sticky;top:0;z-index:40;
+  background:rgba(9,11,15,.82);
+  backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  border-bottom:1px solid var(--line);
+}
+.topbar-in{
+  max-width:1180px;margin:0 auto;padding:10px 14px;
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;
+}
+.brand{display:flex;align-items:center;gap:10px}
+.brand-mark{
+  width:32px;height:32px;border-radius:10px;
+  background:linear-gradient(145deg,#1d222e,#0e1117);
+  border:1px solid var(--line-strong);
+  display:flex;align-items:center;justify-content:center;gap:4px;
+  box-shadow:0 4px 14px rgba(212,175,106,.18);
+}
+.brand-mark i{display:block;width:6px;height:10px;border-radius:4px;background:var(--gold-bright)}
+.brand-title{font-size:15px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ink);margin:0;line-height:1}
+.brand-sub{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);margin-top:2px}
+.telemetry{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:12px}
+.pill{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:5px 10px;border-radius:999px;
+  background:var(--surface-2);border:1px solid var(--line);
+  font-variant-numeric:tabular-nums;
+}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--err);box-shadow:0 0 8px rgba(239,68,68,.7)}
+.topbar.ok .dot{background:var(--ok);box-shadow:0 0 10px rgba(34,197,94,.8)}
+.ir-lamps{display:inline-flex;align-items:center;gap:5px}
+.lamp{
+  display:inline-flex;align-items:center;gap:4px;
+  font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;
+  padding:2px 6px;border-radius:6px;border:1px solid var(--line);
+  background:rgba(255,255,255,.03);color:var(--muted);
+}
+.lamp::before{content:'';width:6px;height:6px;border-radius:50%;background:#475569}
+.lamp.clear{color:#bbf7d0;border-color:rgba(34,197,94,.3)}
+.lamp.clear::before{background:var(--ok)}
+.lamp.hit{color:#fecaca;border-color:rgba(239,68,68,.45);background:var(--err-dim)}
+.lamp.hit::before{background:var(--err);box-shadow:0 0 6px var(--err)}
+
+.estop-mini{
+  padding:6px 12px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.08em;
+  text-transform:uppercase;cursor:pointer;
+  background:linear-gradient(145deg,#991b1b,#6f1212);
+  border:1px solid rgba(248,113,113,.6);color:#fff;
+  box-shadow:0 4px 14px rgba(220,38,38,.28);
+}
+.estop-mini:active{transform:scale(.96);background:#dc2626}
+
+/* Layout Shell */
+.shell{max-width:1180px;margin:0 auto;padding:12px 14px 0}
+.status-banner{
+  margin:0 0 12px;padding:9px 14px;border-radius:12px;
+  background:rgba(212,175,106,.07);border:1px solid rgba(212,175,106,.22);
+  font-size:13px;color:var(--gold-bright);display:flex;align-items:center;justify-content:space-between;gap:10px;
+}
+.status-banner span#info{flex:1;min-width:0}
+
+/* Navigation Tabs */
+.tabs{
+  display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:14px;
+  scrollbar-width:none;
+}
+.tabs::-webkit-scrollbar{display:none}
+.tab{
+  flex:0 0 auto;padding:9px 16px;border-radius:12px;
+  background:var(--surface);border:1px solid var(--line);
+  color:var(--muted);font-size:13px;font-weight:600;letter-spacing:.02em;
+  cursor:pointer;transition:all .16s ease;
+}
+.tab:hover{color:var(--ink);border-color:rgba(255,255,255,.18)}
+.tab.active{
+  color:#111318;
+  background:linear-gradient(135deg,#edd090 0%,#c79f55 100%);
+  border-color:var(--gold-bright);
+  box-shadow:0 6px 20px rgba(212,175,106,.26);
+}
+.panel{display:none}
+.panel.active{display:block;animation:fadeUp .2s ease}
+@keyframes fadeUp{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+/* Cards & Grids */
+.grid-2{display:grid;grid-template-columns:1fr;gap:14px}
+@media(min-width:920px){.grid-2{grid-template-columns:1.06fr .94fr;align-items:start}}
+.grid-rl{display:grid;grid-template-columns:1fr;gap:14px}
+@media(min-width:960px){.grid-rl{grid-template-columns:1.18fr .82fr;align-items:start}}
+
+.card{
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  padding:16px;
+  box-shadow:var(--shadow);
+  backdrop-filter:blur(10px);
+}
+.card+.card{margin-top:14px}
+.grid-2>.card+.card,.grid-rl>.card+.card{margin-top:0}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.card-title{margin:0;font-size:14px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink)}
+.card-sub{font-size:11px;color:var(--muted);letter-spacing:.04em}
+
+/* Connection strip */
+.conn-bar{
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;
+  margin-bottom:14px;
+}
+.btn-group{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+
+/* Buttons */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  padding:10px 15px;border-radius:12px;
+  background:linear-gradient(180deg,rgba(36,42,56,.95),rgba(21,25,35,.95));
+  border:1px solid rgba(255,255,255,.11);
+  color:var(--ink);font-size:14px;font-weight:600;
+  cursor:pointer;touch-action:manipulation;
+  transition:transform .08s, border-color .15s, background .15s, box-shadow .15s;
+}
+.btn:hover{border-color:rgba(212,175,106,.45)}
+.btn:active{transform:scale(.97)}
+.btn:disabled{opacity:.48;cursor:not-allowed;transform:none}
+.btn.gold{
+  background:linear-gradient(135deg,#e8c884 0%,#b98d44 100%);
+  border-color:#f0d69b;color:#111318;
+  box-shadow:0 6px 18px rgba(212,175,106,.22);
+}
+.btn.on{
+  background:linear-gradient(145deg,#1f9d55,#157347);
+  border-color:#4ade80;color:#fff;
+  box-shadow:0 0 18px rgba(34,197,94,.26);
+}
+.btn.stop{
+  background:linear-gradient(145deg,#b91c1c,#7f1d1d);
+  border-color:#f87171;color:#fff;
+  box-shadow:0 6px 20px rgba(220,38,38,.32);
+}
+.btn.stop.on,.btn.stop:active{background:#dc2626}
+.btn.sm{padding:7px 11px;font-size:12px;border-radius:10px}
+.btn.xs{padding:5px 9px;font-size:11px;border-radius:8px}
+
+/* Eyes Display */
+.eyes-wrap{
+  position:relative;border-radius:16px;overflow:hidden;
+  background:radial-gradient(circle at 50% 45%, #121722 0%, #050608 75%);
+  border:1px solid rgba(212,175,106,.24);
+  padding:26px 20px;margin-bottom:12px;
+  display:flex;align-items:center;justify-content:center;gap:46px;
+}
+.eye{
+  width:56px;height:78px;border-radius:28px;
+  background:linear-gradient(180deg,#f5deaa 0%,#d4af6a 65%,#9e7939 100%);
+  box-shadow:0 0 28px rgba(212,175,106,.38), inset 0 4px 10px rgba(255,255,255,.35);
+  animation:blink 4.6s infinite;
+  transition:all .25s ease;
+}
+.eyes-wrap.happy .eye{height:40px;border-radius:30px 30px 10px 10px;background:linear-gradient(180deg,#86efac,#16a34a);box-shadow:0 0 26px rgba(34,197,94,.45);animation:none}
+.eyes-wrap.listen .eye{background:linear-gradient(180deg,#7dd3fc,#0284c7);box-shadow:0 0 28px rgba(56,189,248,.48)}
+.eyes-wrap.alert .eye{height:58px;background:linear-gradient(180deg,#fca5a5,#dc2626);box-shadow:0 0 30px rgba(239,68,68,.55);animation:none}
+.eyes-mood{position:absolute;bottom:8px;right:12px;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+@keyframes blink{0%,93%,100%{transform:scaleY(1)}96.5%{transform:scaleY(.08)}}
+
+/* D-Pad */
+.dpad{
+  display:grid;grid-template-columns:repeat(3,minmax(76px,104px));
+  gap:10px;justify-content:center;margin:10px auto 16px;
+}
+.dp{
+  height:74px;border-radius:18px;font-size:26px;padding:0;
+  touch-action:none;
+  background:linear-gradient(160deg,#232938,#121620);
+  border:1px solid rgba(255,255,255,.12);
+  box-shadow:0 8px 18px rgba(0,0,0,.42), inset 0 1px 0 rgba(255,255,255,.08);
+}
+.dp.on,.dp:active{
+  background:linear-gradient(145deg,#e8c884,#b98d44);
+  color:#0e1015;border-color:#f6dfaa;
+  box-shadow:0 0 22px rgba(212,175,106,.4);
+}
+.dp.stop.on,.dp.stop:active{background:#dc2626;color:#fff;border-color:#fca5a5}
+.dpad-spacer{pointer-events:none}
+
+/* Inputs & Sliders */
+input[type=text],input[type=password],select{
+  width:100%;padding:10px 12px;border-radius:11px;
+  border:1px solid var(--line);background:#0c1017;color:var(--ink);
+  font-size:14px;outline:none;user-select:text;-webkit-user-select:text;
+  transition:border-color .15s;
+}
+input[type=text]:focus,input[type=password]:focus,select:focus{border-color:var(--gold)}
+input[type=range]{
+  -webkit-appearance:none;appearance:none;width:100%;height:6px;border-radius:999px;
+  background:rgba(255,255,255,.12);outline:none;
+}
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;appearance:none;width:18px;height:18px;border-radius:50%;
+  background:linear-gradient(145deg,#f3dda9,#c49a50);
+  border:2px solid #0e1117;cursor:pointer;
+  box-shadow:0 2px 10px rgba(212,175,106,.5);
+}
 .row-inline{display:flex;gap:8px;align-items:center}
-.row-inline select{flex:1}
-canvas{width:100%;max-width:420px;background:#0f1a30;border-radius:14px}
-video{width:100%;max-width:420px;border-radius:14px;background:#000;min-height:120px}
-.sm{font-size:14px;opacity:.8;margin:6px 0}
-.face-item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 8px;margin:4px 0;border:1px solid #26344f;border-radius:10px;font-size:14px}
-.eyes{background:#000;border-radius:22px;padding:22px;display:flex;justify-content:center;gap:50px;margin:14px 0}
-.eye{width:60px;height:86px;border-radius:30px;background:#67d0ff;animation:blink 4s infinite}
-.eyes.happy .eye{height:46px;margin-top:20px}
-@keyframes blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+.row-inline>*:first-child{flex:1;min-width:0}
+.field-label{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:5px;font-variant-numeric:tabular-nums}
+.field-label strong{color:var(--gold-bright);font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+
+/* Arm Sliders */
+.arm-list{display:grid;gap:11px}
+.arm-row{padding:9px 11px;border-radius:12px;background:rgba(255,255,255,.025);border:1px solid var(--line)}
+
+/* Chips */
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.chip{
+  padding:5px 10px;border-radius:999px;font-size:12px;cursor:pointer;
+  background:rgba(255,255,255,.04);border:1px solid var(--line);color:var(--muted);
+}
+.chip:hover{color:var(--gold-bright);border-color:var(--line-strong)}
+
+/* Media */
+video{width:100%;max-width:480px;display:block;margin:8px auto;border-radius:14px;background:#050608;border:1px solid var(--line);min-height:140px}
+
+/* Progress bar */
+.prog{height:8px;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden;margin:8px 0}
+.prog>div{height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,#b98d44,#edd090);transition:width .25s ease}
+
+/* RL Simulation Styles */
+canvas#sim{
+  width:100%;max-width:520px;display:block;margin:0 auto;
+  border-radius:14px;border:1px solid var(--line-strong);
+  background:#080c14;aspect-ratio:4/3;
+}
+.metrics{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:10px 0}
+@media(min-width:520px){.metrics{grid-template-columns:repeat(4,1fr)}}
+.metric{
+  padding:9px 10px;border-radius:12px;
+  background:rgba(255,255,255,.03);border:1px solid var(--line);text-align:center;
+}
+.metric .k{font-size:10px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.metric .v{font-size:16px;font-weight:700;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--gold-bright);margin-top:2px;font-variant-numeric:tabular-nums}
+.rl-chart{width:100%;height:110px;display:block;background:rgba(255,255,255,.02);border:1px solid var(--line);border-radius:12px}
+.q-table{width:100%;border-collapse:collapse;font-size:12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.q-table th{color:var(--muted);font-weight:600;text-align:left;padding:6px 5px;border-bottom:1px solid var(--line);font-size:10px;text-transform:uppercase;letter-spacing:.06em}
+.q-table td{padding:6px 5px;border-bottom:1px solid rgba(255,255,255,.05);font-variant-numeric:tabular-nums}
+.q-table tr.active-state{background:rgba(212,175,106,.16)}
+.act-btn{
+  padding:3px 7px;border-radius:7px;font-size:11px;font-weight:700;cursor:pointer;
+  background:var(--gold-dim);border:1px solid var(--line-strong);color:var(--gold-bright);
+}
+.act-btn:hover{background:var(--gold);color:#111318}
+
+/* Face list & pin table */
+.face-item{
+  display:flex;justify-content:space-between;align-items:center;gap:8px;
+  padding:7px 10px;margin-top:6px;border-radius:10px;
+  background:rgba(255,255,255,.03);border:1px solid var(--line);font-size:13px;
+}
+.pin-table{width:100%;border-collapse:collapse;font-size:12px}
+.pin-table th,.pin-table td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}
+.pin-table th{color:var(--gold);font-size:11px;text-transform:uppercase;letter-spacing:.06em}
+.swatch{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:middle}
+.sm-note{font-size:12px;color:var(--muted);margin:6px 0 0;line-height:1.45}
+.check-line{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:var(--muted);cursor:pointer}
+.check-line input{accent-color:var(--gold);width:15px;height:15px}
+.out-box{
+  margin-top:10px;padding:10px 12px;border-radius:11px;
+  background:rgba(255,255,255,.03);border:1px solid var(--line);
+  font-size:13px;color:var(--ink);min-height:38px;
+}
 </style>
 </head>
 <body>
-<div id="bar"><span><span id="dot">●</span> <span id="cs">Connected nahi</span></span><span id="last">Last: –</span><span id="ir">IR –</span></div>
-<div id="info" class="sm">Connect BLE (GitHub page) ya Connect WiFi (ESP32 wala page) dabao</div>
 
-<div class="card">
-  <button class="btn" id="bConn">Connect BLE</button>
-  <button class="btn" id="bWifi">Connect WiFi</button>
-  <button class="btn" id="bAP">WiFi AP: OFF</button>
-  <div>
-    <button class="btn on" id="bRoleCtrl">📱 Controller</button>
-    <button class="btn" id="bRoleRobot">🤖 Robot cam phone</button>
-  </div>
-</div>
-
-<div class="eyes" id="eyes"><div class="eye"></div><div class="eye"></div></div>
-
-<div id="viewRobot" style="display:none">
-  <div class="card">
-    <h3>📹 Robot Camera Sender</h3>
-    <video id="localVideo" autoplay playsinline muted></video>
-    <button class="btn" id="bStartCam">Start Camera Stream</button>
-    <div class="sm">Is phone ko robot pe lagao. Dusre phone se "Connect Video Stream" dabao.</div>
-  </div>
-</div>
-
-<div id="viewCtrl">
-  <div class="card">
-    <h3>AI Assistant + TF Brain</h3>
-    <div class="row-inline">
-      <input type="password" id="apikey" placeholder="Gemini API key" autocomplete="off">
-      <button class="btn xs" id="bClrKey" type="button">Clear</button>
+<!-- Sticky Telemetry Header -->
+<header class="topbar" id="bar">
+  <div class="topbar-in">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true"><i></i><i></i></div>
+      <div>
+        <h1 class="brand-title">ArmCar Studio</h1>
+        <div class="brand-sub">4WD • 6-DOF Arm • AI Console</div>
+      </div>
     </div>
-    <div class="row-inline">
-      <select id="aiModel" aria-label="Gemini model">
-        <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Fast)</option>
-        <option value="gemini-3.8-flash">gemini-3.8-flash (Smart)</option>
-        <option value="gemini-3.6-flash">gemini-3.6-flash</option>
-      </select>
+    <div class="telemetry">
+      <span class="pill"><span class="dot" id="dot"></span><span id="cs">Disconnected</span></span>
+      <span class="pill" id="last">Last: –</span>
+      <span class="ir-lamps" id="ir" aria-label="IR sensors">
+        <span class="lamp" id="irL">L–</span>
+        <span class="lamp" id="irF">F–</span>
+        <span class="lamp" id="irR">R–</span>
+      </span>
+      <button class="estop-mini" id="bEstopTop" type="button">E-Stop</button>
     </div>
-    <div class="sm">Key sirf is browser ke localStorage mein save hoti hai. Public/shared device par Clear dabao.</div>
-    <input type="text" id="aiq" placeholder="Jaise: thoda aage chalo phir pick karo">
-    <button class="btn" id="bAsk">AI se pucho</button>
-    <button class="btn" id="bTf">TF Brain ON</button>
-    <button class="btn" id="bTfTrain">TF Train</button>
-    <div class="sm" id="tfcnt">TF samples: 0/30</div>
-    <div class="sm" id="aiout">AI assistant ready. API key daalo aur command likho.</div>
+  </div>
+</header>
+
+<main class="shell">
+  <div class="status-banner">
+    <span id="info">BLE (GitHub Pages) ya WiFi (http://192.168.4.1) se ArmCar connect karein.</span>
   </div>
 
-  <div><button class="btn dp" id="bF">▲</button></div>
-  <div><button class="btn dp" id="bL">◀</button><button class="btn dp stop" id="bS">■</button><button class="btn dp" id="bR">▶</button></div>
-  <div><button class="btn dp" id="bB">▼</button></div>
-
-  <div style="display:flex;align-items:center;gap:10px;margin:14px 6px">
-    <span>Speed</span><input type="range" id="spd" min="80" max="255" value="180" style="flex:1"><span id="spdv">180</span>
-  </div>
-
-  <div>
-    <button class="btn one" data-c="GO">Grip open</button>
-    <button class="btn one" data-c="GC">Grip close</button>
-    <button class="btn one" data-c="H">Home</button>
-    <button class="btn one" data-c="P">Pick</button>
-    <button class="btn one" data-c="X">Drop</button>
-  </div>
-  <div>
-    <button class="btn" id="bAuto">Auto</button>
-    <button class="btn" id="bVoice">Voice</button>
-    <button class="btn" id="bGest">Gesture</button>
-    <button class="btn" id="bTilt">Tilt</button>
-  </div>
-
-  <div class="card"><h3>Arm sliders</h3><div id="sliders"></div></div>
-
-  <div class="card">
-    <h3>📹 Robot ka live camera (WebRTC)</h3>
-    <video id="remoteVideo" autoplay playsinline muted></video>
-    <button class="btn" id="bStream">⚡ Connect Video Stream</button>
-    <div class="sm">Dono phone ArmCar-ESP32 WiFi se jude hon (WiFi mode).</div>
-  </div>
-
-  <div class="card">
-    <h3>Simulation + RL</h3>
-    <canvas id="sim"></canvas>
-    <div class="sm"><label><input type="checkbox" id="simOnly"> Sim only (D-pad se sirf sim robot chale)</label></div>
-    <div>
-      <button class="btn" id="bTrain">Train 300</button>
-      <button class="btn" id="bWatch">Watch AI</button>
-      <button class="btn" id="bMap">New map</button>
-      <button class="btn" id="bReset">Reset AI</button>
-      <button class="btn" id="bSend">Send to robot</button>
-      <button class="btn" id="bRob">Robot AI on</button>
-      <button class="btn" id="bSave">Save</button>
-      <button class="btn" id="bLoad">Load</button>
+  <!-- Connection & Role Bar -->
+  <section class="card" style="padding:12px 14px;margin-bottom:14px">
+    <div class="conn-bar" style="margin:0">
+      <div class="btn-group">
+        <button class="btn gold sm" id="bConn" type="button">Connect BLE</button>
+        <button class="btn sm" id="bWifi" type="button">Connect WiFi</button>
+        <button class="btn sm" id="bAP" type="button">WiFi AP: OFF</button>
+      </div>
+      <div class="btn-group">
+        <button class="btn sm on" id="bRoleCtrl" type="button">Controller</button>
+        <button class="btn sm" id="bRoleRobot" type="button">Robot Cam Phone</button>
+      </div>
     </div>
-    <div class="sm" id="simout">Train 300 dabao</div>
-  </div>
+  </section>
 
-  <div class="card">
-    <h3>Face greet (pehchaan + hello)</h3>
-    <div class="sm" id="faceout">Face ON dabao</div>
-    <video id="cam" autoplay playsinline muted></video>
-    <div>
-      <button class="btn" id="bFace">Face ON</button>
-      <input type="text" id="pname" placeholder="Naam (jaise Bhaiya)">
-      <button class="btn" id="bAdd">Is chehre ko save karo</button>
-      <button class="btn" id="bClr">Sab chehre hatao</button>
+  <!-- Robot Camera Sender Mode View -->
+  <section id="viewRobot" style="display:none">
+    <div class="card" style="max-width:600px;margin:0 auto">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">Robot Camera Sender (WebRTC)</h2>
+          <div class="card-sub">Is phone ko robot chassis par mount karein</div>
+        </div>
+      </div>
+      <video id="localVideo" autoplay playsinline muted></video>
+      <div class="btn-group" style="justify-content:center;margin-top:10px">
+        <button class="btn gold" id="bStartCam" type="button">Start Camera Stream</button>
+      </div>
+      <p class="sm-note" style="text-align:center">Dono phone <strong>ArmCar-ESP32</strong> WiFi se jude hon. Doosre phone par Vision &amp; Cam tab se <em>Connect Video Stream</em> dabayein.</p>
     </div>
-    <div id="faceList"></div>
+  </section>
+
+  <!-- Main Controller Cockpit -->
+  <div id="viewCtrl">
+    <nav class="tabs" role="tablist" aria-label="Workspace views">
+      <button class="tab active" data-tab="drive" role="tab" type="button">Drive &amp; Arm</button>
+      <button class="tab" data-tab="ai" role="tab" type="button">AI &amp; TF Brain</button>
+      <button class="tab" data-tab="rl" role="tab" type="button">RL Simulation</button>
+      <button class="tab" data-tab="vision" role="tab" type="button">Vision &amp; Cam</button>
+      <button class="tab" data-tab="wiring" role="tab" type="button">Pinout &amp; Protocol</button>
+    </nav>
+
+    <!-- TAB 1: DRIVE & ARM -->
+    <section class="panel active" id="tab-drive">
+      <div class="grid-2">
+        <!-- Left: Driving Pad & Modes -->
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">Drive Cockpit</h2>
+              <div class="card-sub">Hold D-Pad • Keyboard: Arrows / WASD • Space: Stop</div>
+            </div>
+            <label class="check-line"><input type="checkbox" id="simOnly">Sim only</label>
+          </div>
+
+          <div class="dpad">
+            <span class="dpad-spacer"></span>
+            <button class="btn dp" id="bF" type="button" aria-label="Forward">▲</button>
+            <span class="dpad-spacer"></span>
+            <button class="btn dp" id="bL" type="button" aria-label="Left">◀</button>
+            <button class="btn dp stop" id="bS" type="button" aria-label="Emergency Stop">■</button>
+            <button class="btn dp" id="bR" type="button" aria-label="Right">▶</button>
+            <span class="dpad-spacer"></span>
+            <button class="btn dp" id="bB" type="button" aria-label="Backward">▼</button>
+            <span class="dpad-spacer"></span>
+          </div>
+
+          <div style="margin:12px 0 16px">
+            <div class="field-label"><span>Motor Speed (PWM)</span><strong id="spdv">180</strong></div>
+            <input type="range" id="spd" min="80" max="255" value="180">
+          </div>
+
+          <div class="card-sub" style="margin-bottom:6px;text-transform:uppercase;letter-spacing:.08em">Quick Arm Actions</div>
+          <div class="btn-group" style="margin-bottom:14px">
+            <button class="btn sm one" data-c="GO" type="button">Grip Open</button>
+            <button class="btn sm one" data-c="GC" type="button">Grip Close</button>
+            <button class="btn sm one" data-c="H" type="button">Home</button>
+            <button class="btn sm one" data-c="P" type="button">Pick</button>
+            <button class="btn sm one" data-c="X" type="button">Drop</button>
+          </div>
+
+          <div class="card-sub" style="margin-bottom:6px;text-transform:uppercase;letter-spacing:.08em">Smart Modes</div>
+          <div class="btn-group">
+            <button class="btn sm" id="bAuto" type="button">Auto Obstacle</button>
+            <button class="btn sm" id="bVoice" type="button">Voice (hi-IN)</button>
+            <button class="btn sm" id="bGest" type="button">Gesture Cam</button>
+            <button class="btn sm" id="bTilt" type="button">Tilt Gyro</button>
+          </div>
+        </div>
+
+        <!-- Right: Robot Eyes + 6-DOF Arm Sliders -->
+        <div class="card">
+          <div class="eyes-wrap" id="eyes">
+            <div class="eye"></div>
+            <div class="eye"></div>
+            <span class="eyes-mood" id="eyeMood">IDLE</span>
+          </div>
+
+          <div class="card-head" style="margin-bottom:8px">
+            <div>
+              <h2 class="card-title">6-DOF Robotic Arm</h2>
+              <div class="card-sub">PCA9685 Channels 0–5 (0° – 180°)</div>
+            </div>
+            <button class="btn xs" id="bHomeQuick" type="button">Reset 90°</button>
+          </div>
+          <div id="sliders" class="arm-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: AI & TF BRAIN -->
+    <section class="panel" id="tab-ai">
+      <div class="grid-2">
+        <!-- Gemini AI Assistant -->
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">Gemini AI Assistant</h2>
+              <div class="card-sub">Hinglish natural language → robot actions</div>
+            </div>
+          </div>
+          <div class="row-inline" style="margin-bottom:8px">
+            <input type="password" id="apikey" placeholder="Gemini API key (AI Studio)" autocomplete="off">
+            <button class="btn sm" id="bClrKey" type="button">Clear</button>
+          </div>
+          <select id="aiModel" aria-label="Gemini model" style="margin-bottom:8px">
+            <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Fastest / Default)</option>
+            <option value="gemini-3.8-flash">gemini-3.8-flash (Smartest)</option>
+            <option value="gemini-3.6-flash">gemini-3.6-flash</option>
+          </select>
+          <input type="text" id="aiq" placeholder="Command: jaise 'thoda aage chalo phir pick karo'" style="margin-bottom:8px">
+          <div class="chips">
+            <button class="chip" data-q="thoda aage chalo aur ruk jao" type="button">Aage + Stop</button>
+            <button class="chip" data-q="gripper kholo phir pick karo" type="button">Open + Pick</button>
+            <button class="chip" data-q="right ghoomo aur home par jao" type="button">Right + Home</button>
+            <button class="chip" data-q="drop karo aur thoda peeche hato" type="button">Drop + Back</button>
+          </div>
+          <div class="btn-group" style="margin-top:8px">
+            <button class="btn gold" id="bAsk" type="button">AI se pucho</button>
+          </div>
+          <div class="out-box" id="aiout">AI assistant ready. API key daalo aur Hinglish command likho.</div>
+          <p class="sm-note">API key sirf is browser ke <code>localStorage</code> mein store hoti hai — shared device par Clear dabayein.</p>
+        </div>
+
+        <!-- TensorFlow.js Brain -->
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">TensorFlow.js Local Brain</h2>
+              <div class="card-sub">Imitation learning from your manual IR driving</div>
+            </div>
+          </div>
+          <div class="field-label"><span>Collected Samples (IR → D-Pad)</span><strong id="tfcnt">0 / 30</strong></div>
+          <div class="prog"><div id="tfbar"></div></div>
+          <div class="btn-group" style="margin:12px 0">
+            <button class="btn gold sm" id="bTfTrain" type="button">Train Model</button>
+            <button class="btn sm" id="bTf" type="button">TF Brain ON</button>
+            <button class="btn sm" id="bTfClr" type="button">Clear Samples</button>
+          </div>
+          <div class="out-box" id="tfout">Manual D-pad chalao (IR connected hone par) to samples auto-save honge. Kam se kam 30 samples chahiye.</div>
+          <p class="sm-note">Neural network: <code>3 inputs (F,L,R) → Dense(12, ReLU) → Dense(4, Softmax)</code> trained completely on-device.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: UPGRADED RL SIMULATION -->
+    <section class="panel" id="tab-rl">
+      <div class="grid-rl">
+        <!-- Left: Live Simulation Arena -->
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">RL Navigation Arena (Q-Learning)</h2>
+              <div class="card-sub">3 IR ray sensors • Anti-spin exploration reward • Breadcrumb trail</div>
+            </div>
+            <button class="btn xs" id="bMap" type="button">New Map</button>
+          </div>
+
+          <canvas id="sim"></canvas>
+
+          <div class="metrics">
+            <div class="metric"><div class="k">Episodes</div><div class="v" id="rlEp">0</div></div>
+            <div class="metric"><div class="k">Avg Reward</div><div class="v" id="rlRew">0.00</div></div>
+            <div class="metric"><div class="k">Collisions</div><div class="v" id="rlCol">0.0</div></div>
+            <div class="metric"><div class="k">Coverage</div><div class="v" id="rlCov">0%</div></div>
+          </div>
+
+          <div class="btn-group" style="margin:10px 0">
+            <button class="btn gold sm" id="bTrain" type="button">Train 300</button>
+            <button class="btn sm" id="bTrain1k" type="button">Train 1000</button>
+            <button class="btn sm" id="bWatch" type="button">Watch AI</button>
+            <button class="btn sm" id="bStep" type="button">Step</button>
+            <button class="btn sm" id="bClrTrail" type="button">Clear Trail</button>
+            <button class="btn sm" id="bReset" type="button">Reset AI</button>
+          </div>
+
+          <div style="margin:8px 0 10px">
+            <div class="field-label"><span>Watch AI Speed</span><strong id="rlSpdv">Normal (120ms)</strong></div>
+            <input type="range" id="rlSpd" min="40" max="320" step="20" value="120">
+          </div>
+
+          <div class="btn-group">
+            <button class="btn sm" id="bSave" type="button">Save Q-Table</button>
+            <button class="btn sm" id="bLoad" type="button">Load Q-Table</button>
+            <button class="btn gold sm" id="bSend" type="button">Send Policy (Q:...)</button>
+            <button class="btn sm" id="bRob" type="button">Robot AI On</button>
+          </div>
+          <div class="out-box" id="simout">Train 300 ya Train 1000 dabao — bot obstacles avoid + explore karna seekh lega.</div>
+        </div>
+
+        <!-- Right: Learning Curve + Interactive 8-State Policy Matrix -->
+        <div class="card">
+          <div class="card-head" style="margin-bottom:8px">
+            <div>
+              <h2 class="card-title">Learning Curve</h2>
+              <div class="card-sub">Average reward per step over training episodes</div>
+            </div>
+          </div>
+          <svg class="rl-chart" id="rlChart" viewBox="0 0 360 110" preserveAspectRatio="none" aria-label="Reward curve"></svg>
+
+          <div class="card-head" style="margin:14px 0 6px">
+            <div>
+              <h2 class="card-title">Policy Matrix (8 States)</h2>
+              <div class="card-sub">Current state highlighted • Click action to override</div>
+            </div>
+          </div>
+          <div style="overflow-x:auto">
+            <table class="q-table">
+              <thead>
+                <tr><th>IR (FLR)</th><th>Q(F)</th><th>Q(L)</th><th>Q(R)</th><th>Best</th></tr>
+              </thead>
+              <tbody id="qBody"></tbody>
+            </table>
+          </div>
+          <p class="sm-note">Robot ko bhejne wali policy <code>Q:a0,a1,...,a7</code> format mein 100% ESP32 compatible hai (<code>0=Fwd, 1=Left, 2=Right</code>).</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: VISION & LIVE CAMERA -->
+    <section class="panel" id="tab-vision">
+      <div class="grid-2">
+        <!-- WebRTC Live Camera -->
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">Robot Live Camera (WebRTC)</h2>
+              <div class="card-sub">2-phone local WiFi video stream (no internet needed)</div>
+            </div>
+          </div>
+          <video id="remoteVideo" autoplay playsinline muted></video>
+          <div class="btn-group" style="margin-top:8px">
+            <button class="btn gold sm" id="bStream" type="button">Connect Video Stream</button>
+          </div>
+          <p class="sm-note">Dono phones <strong>ArmCar-ESP32</strong> WiFi se jude hon. Ek phone ko top bar mein <em>Robot Cam Phone</em> set karke camera start karein.</p>
+        </div>
+
+        <!-- Face Greet & Gesture Camera -->
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">Face Greet &amp; Gesture Camera</h2>
+              <div class="card-sub">On-device face recognition + Hindi greeting</div>
+            </div>
+          </div>
+          <video id="cam" autoplay playsinline muted></video>
+          <div class="row-inline" style="margin-top:8px">
+            <input type="text" id="pname" placeholder="Naam likho (jaise Bhaiya)">
+            <button class="btn sm" id="bAdd" type="button">Save Face</button>
+          </div>
+          <div class="btn-group" style="margin-top:8px">
+            <button class="btn gold sm" id="bFace" type="button">Face Greet ON</button>
+            <button class="btn sm" id="bClr" type="button">Delete All Faces</button>
+          </div>
+          <div class="out-box" id="faceout">Face Greet ON dabao (camera aur gesture safely ek hi stream share karte hain).</div>
+          <div id="faceList"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: PINOUT & PROTOCOL REFERENCE -->
+    <section class="panel" id="tab-wiring">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">ESP32 Pinout Quick-Ref</h2>
+              <div class="card-sub">Matches Robo_circuit + Armcar_final upgrades</div>
+            </div>
+          </div>
+          <div style="overflow-x:auto">
+            <table class="pin-table">
+              <thead><tr><th>ESP32 Pin</th><th>Connected To</th><th>Wire Color</th></tr></thead>
+              <tbody>
+                <tr><td><code>VIN (5V)</code></td><td>Buck OUT+ (via 1000µF Cap)</td><td><span class="swatch" style="background:#fb7185"></span>Coral Red</td></tr>
+                <tr><td><code>3V3</code></td><td>PCA9685 VCC &amp; IR VCC</td><td><span class="swatch" style="background:#f43f5e"></span>Rose Pink</td></tr>
+                <tr><td><code>GND</code></td><td>Common GND (All boards)</td><td><span class="swatch" style="background:#475569"></span>Black</td></tr>
+                <tr><td><code>GPIO 25 / 26</code></td><td>L298N IN1 / IN2 (Left)</td><td><span class="swatch" style="background:#38bdf8"></span>Sky / Cyan</td></tr>
+                <tr><td><code>GPIO 27 / 14</code></td><td>L298N IN3 / IN4 (Right)</td><td><span class="swatch" style="background:#f97316"></span>Orange / Yellow</td></tr>
+                <tr><td><code>GPIO 18 / 19*</code></td><td>L298N ENA / ENB (PWM opt)</td><td><span class="swatch" style="background:#7dd3fc"></span>Light Sky / Gold</td></tr>
+                <tr><td><code>GPIO 21 / 22</code></td><td>PCA9685 SDA / SCL (I2C)</td><td><span class="swatch" style="background:#22c55e"></span>Green / Gold</td></tr>
+                <tr><td><code>GPIO 32 / 33</code></td><td>IR Left / IR Right OUT</td><td><span class="swatch" style="background:#a855f7"></span>Purple / White</td></tr>
+                <tr><td><code>GPIO 35*</code></td><td>IR Front OUT (in-only safe)</td><td><span class="swatch" style="background:#14b8a6"></span>Teal</td></tr>
+                <tr><td><code>GPIO 4*</code></td><td>Dock Switch (INPUT_PULLUP)</td><td><span class="swatch" style="background:#ec4899"></span>Pink</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="sm-note">L298N ka <strong>5V-EN jumper hata dein</strong> jab external Buck use karein. Servo power (<code>V+</code>) 5V/3A–5A Buck se alag dein.</p>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">ESP32 Command Protocol</h2>
+              <div class="card-sub">BLE Nordic UART &amp; WiFi WebSocket (:81)</div>
+            </div>
+          </div>
+          <div style="overflow-x:auto">
+            <table class="pin-table">
+              <thead><tr><th>Command</th><th>Action</th></tr></thead>
+              <tbody>
+                <tr><td><code>D:F/B/L/R/S</code></td><td>Drive Forward, Back, Left, Right, Stop</td></tr>
+                <tr><td><code>V:80..255</code></td><td>Motor speed PWM</td></tr>
+                <tr><td><code>A:0..5:0..180</code></td><td>Servo angle (Base → Aux)</td></tr>
+                <tr><td><code>GO / GC / H / P / X</code></td><td>Grip Open, Close, Home, Pick, Drop</td></tr>
+                <tr><td><code>M:0 / M:1 / M:2</code></td><td>Manual / Auto Obstacle / Robot RL AI</td></tr>
+                <tr><td><code>W:0 / W:1</code></td><td>ESP32 WiFi AP Off / On</td></tr>
+                <tr><td><code>Q:a0,...,a7</code></td><td>Upload 8-state RL policy (0=F, 1=L, 2=R)</td></tr>
+                <tr><td><code>?</code></td><td>Request status (<code>S:FLR</code>, <code>W:0|1</code>)</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
   </div>
-</div>
+</main>
 
 <script>
 const $=id=>document.getElementById(id);
@@ -147,22 +690,36 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const loaded={};
 function loadScript(u){return loaded[u]||(loaded[u]=new Promise((res,rej)=>{const s=document.createElement('script');s.src=u;s.onload=res;s.onerror=()=>{delete loaded[u];rej(new Error('script load fail'))};document.head.appendChild(s)}))}
 function loadJSON(key,fallback,validate){
-  try{
-    const raw=localStorage.getItem(key);
-    if(!raw)return fallback;
-    const val=JSON.parse(raw);
-    return (!validate||validate(val))?val:fallback;
-  }catch(_){return fallback}
+  try{const raw=localStorage.getItem(key);if(!raw)return fallback;const v=JSON.parse(raw);return (!validate||validate(v))?v:fallback}catch(_){return fallback}
 }
-function saveJSON(key,val){
-  try{localStorage.setItem(key,JSON.stringify(val));return true}catch(_){return false}
-}
+function saveJSON(key,val){try{localStorage.setItem(key,JSON.stringify(val));return true}catch(_){return false}}
 function info(t){$('info').textContent=t}
-function flash(el){if(!el)return;el.classList.add('on');setTimeout(()=>el.classList.remove('on'),300)}
-function happy(){$('eyes').classList.add('happy');setTimeout(()=>$('eyes').classList.remove('happy'),2500)}
+function flash(el){if(!el)return;el.classList.add('on');setTimeout(()=>el.classList.remove('on'),260)}
+
+let eyeTimer=null;
+function setEyeMood(mood,ms=0){
+  const el=$('eyes'),lbl=$('eyeMood');
+  if(!el)return;
+  clearTimeout(eyeTimer);
+  el.classList.remove('happy','listen','alert');
+  if(mood)el.classList.add(mood);
+  lbl.textContent=mood?mood.toUpperCase():'IDLE';
+  if(ms>0)eyeTimer=setTimeout(()=>setEyeMood(''),ms);
+}
+function happy(){setEyeMood('happy',2400)}
 
 let cmdRunId=0;
 function cancelCmds(){cmdRunId++}
+
+/* ===== Tabs ===== */
+document.querySelectorAll('.tab').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    const id=btn.dataset.tab;
+    document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b===btn));
+    document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active',p.id==='tab-'+id));
+    if(id==='rl')drawSim();
+  });
+});
 
 let rec=null,voiceOn=false,speaking=false;
 function speak(t){
@@ -175,10 +732,10 @@ function speak(t){
       u.onend=resume;u.onerror=resume;
     }
     speechSynthesis.cancel();speechSynthesis.speak(u);
-  }catch(e){speaking=false}
+  }catch(_){speaking=false}
 }
 
-/* ===== connection (BLE + WiFi) ===== */
+/* ===== Connection (BLE + WiFi) ===== */
 const UART='6e400001-b5a3-f393-e0a9-e50e24dcca9e',RXU='6e400002-b5a3-f393-e0a9-e50e24dcca9e',TXU='6e400003-b5a3-f393-e0a9-e50e24dcca9e';
 const enc=new TextEncoder();
 let dev=null,devListenerAttached=false,rx=null,tx=null,ws=null,wsTimer=null;
@@ -186,9 +743,19 @@ let connected=false,link='none',nbuf='',wantWifi=false,userBleClose=false,bleRec
 let bleQ=[],bleBusy=false;
 let ir={f:0,l:0,r:0,known:false},apOn=false;
 
+function updateIRUI(){
+  const setLamp=(id,lbl,val,known)=>{
+    const el=$(id);if(!el)return;
+    el.className='lamp'+(known?(val?' hit':' clear'):'');
+    el.textContent=known?`${lbl}:${val}`:`${lbl}–`;
+  };
+  setLamp('irL','L',ir.l,ir.known);
+  setLamp('irF','F',ir.f,ir.known);
+  setLamp('irR','R',ir.r,ir.known);
+  if(ir.known&&(ir.f||ir.l||ir.r)&&!voiceOn)setEyeMood('alert',700);
+}
 function resetTelemetry(){
-  nbuf='';ir={f:0,l:0,r:0,known:false};apOn=false;
-  $('ir').textContent='IR –';
+  nbuf='';ir={f:0,l:0,r:0,known:false};apOn=false;updateIRUI();
   $('bAP').classList.remove('on');$('bAP').textContent='WiFi AP: OFF';
 }
 function setConn(v,kind,name){
@@ -199,17 +766,16 @@ function setConn(v,kind,name){
     if(wasConn){cancelCmds();stopModes()}
   }
   $('bar').classList.toggle('ok',v);
-  $('cs').textContent=v?('Connected: '+(name||kind)):'Connected nahi';
+  $('cs').textContent=v?(name||kind):'Disconnected';
   $('bConn').classList.toggle('on',v&&kind==='ble');
   $('bConn').textContent=(v&&kind==='ble')?'BLE Disconnect':'Connect BLE';
   $('bWifi').classList.toggle('on',v&&kind==='wifi');
   $('bWifi').textContent=(v&&kind==='wifi')?'WiFi Disconnect':'Connect WiFi';
 }
-function setLast(t,ok=true){const e=$('last');e.textContent='Last: '+t+(ok?' ✔':' ✖');e.style.color=ok?'#4ade80':'#f87171'}
+function setLast(t,ok=true){const e=$('last');e.textContent='Last: '+t+(ok?' ✓':' ✕');e.style.color=ok?'#4ade80':'#f87171'}
 
 function enqueueBle(line){
   if(line==='D:S'){
-    // Emergency stop immediately replaces any pending queued drive commands.
     bleQ=bleQ.filter(x=>!x.startsWith('D:'));
     bleQ.unshift(line);
   }else if(line.startsWith('D:')){
@@ -244,7 +810,7 @@ async function pumpBle(){
   if(bleQ.length&&rx&&connected&&link==='ble')pumpBle();
 }
 function sendRaw(line){
-  if(!connected){setLast(line+' (connect nahi)',false);info('❌ Pehle Connect BLE ya Connect WiFi dabao');return false}
+  if(!connected){setLast(line+' (offline)',false);info('Pehle Connect BLE ya Connect WiFi dabayein.');return false}
   if(link==='wifi'){
     if(ws&&ws.readyState===1){ws.send(line);setLast(line);return true}
     setLast(line+' (WiFi band)',false);return false;
@@ -258,7 +824,7 @@ function parseIn(txt){
     const l=nbuf.slice(0,i).trim();nbuf=nbuf.slice(i+1);
     const sm=/^S:([01])([01])([01])/.exec(l);
     const wm=/^W:([01])/.exec(l);
-    if(sm){ir={f:+sm[1],l:+sm[2],r:+sm[3],known:true};$('ir').textContent=`IR F${ir.f} L${ir.l} R${ir.r}`}
+    if(sm){ir={f:+sm[1],l:+sm[2],r:+sm[3],known:true};updateIRUI()}
     else if(wm){apOn=wm[1]==='1';$('bAP').classList.toggle('on',apOn);$('bAP').textContent='WiFi AP: '+(apOn?'ON':'OFF')}
   }
   if(nbuf.length>256)nbuf='';
@@ -269,92 +835,63 @@ async function openGatt(){
   rx=await svc.getCharacteristic(RXU);tx=await svc.getCharacteristic(TXU);
   await tx.startNotifications();
   tx.addEventListener('characteristicvaluechanged',e=>parseIn(new TextDecoder().decode(e.target.value)));
-  setConn(true,'ble',dev.name);info('✅ BLE connected. Ab D-pad chala sakte ho');
+  setConn(true,'ble',dev.name||'BLE');info('BLE connected. D-Pad aur Arm ready hain.');happy();
   sendRaw('V:'+$('spd').value);sendRaw('?');
 }
 async function onBleDisconnected(){
   const shouldRetry=!userBleClose&&link==='ble';
   if(link==='ble')setConn(false);
-  if(userBleClose){userBleClose=false;info('BLE disconnect ho gaya');return}
+  if(userBleClose){userBleClose=false;info('BLE disconnect ho gaya.');return}
   if(!shouldRetry||bleReconnecting)return;
-  bleReconnecting=true;
-  info('⚠ BLE disconnect, dobara try...');
+  bleReconnecting=true;info('BLE disconnect hua — reconnect try ho raha hai...');
   await sleep(1200);
   try{if(dev&&!userBleClose)await openGatt()}
-  catch(e){info('Reconnect fail. Connect BLE dabao.')}
+  catch(_){info('Reconnect fail. Connect BLE dobara dabayein.')}
   finally{bleReconnecting=false}
 }
 async function connectBLE(){
   if(connected&&link==='ble'&&dev&&dev.gatt.connected){
-    userBleClose=true;dev.gatt.disconnect();setConn(false);info('BLE disconnect ho gaya');return;
+    userBleClose=true;dev.gatt.disconnect();setConn(false);info('BLE disconnect ho gaya.');return;
   }
-  if(!navigator.bluetooth){info('❌ Web Bluetooth sirf https page (GitHub Pages) + Android Chrome mein chalta hai');return}
+  if(!navigator.bluetooth){info('Web Bluetooth sirf HTTPS (GitHub Pages) + Android Chrome/Desktop Edge mein chalta hai.');return}
   try{
     userBleClose=false;
     const picked=await navigator.bluetooth.requestDevice({filters:[{services:[UART]},{namePrefix:'ArmCar'}],optionalServices:[UART]});
     if(picked!==dev){dev=picked;devListenerAttached=false}
-    if(!devListenerAttached){
-      dev.addEventListener('gattserverdisconnected',onBleDisconnected);
-      devListenerAttached=true;
-    }
-    closeWifi(false);
-    await openGatt();
-  }catch(e){info('❌ '+e.message)}
+    if(!devListenerAttached){dev.addEventListener('gattserverdisconnected',onBleDisconnected);devListenerAttached=true}
+    closeWifi(false);await openGatt();
+  }catch(e){info('BLE: '+e.message)}
 }
 function closeWifi(clearWant=true){
   if(clearWant)wantWifi=false;
   clearTimeout(wsTimer);wsTimer=null;
-  if(ws){
-    const old=ws;ws=null;
-    old.onopen=null;old.onmessage=null;old.onerror=null;old.onclose=null;
-    try{old.close()}catch(_){}
-  }
+  if(ws){const old=ws;ws=null;old.onopen=null;old.onmessage=null;old.onerror=null;old.onclose=null;try{old.close()}catch(_){}}
 }
-function scheduleWifiRetry(){
-  clearTimeout(wsTimer);
-  if(!wantWifi)return;
-  wsTimer=setTimeout(()=>connectWifi(true),2000);
-}
+function scheduleWifiRetry(){clearTimeout(wsTimer);if(wantWifi)wsTimer=setTimeout(()=>connectWifi(true),2000)}
 function connectWifi(isRetry=false){
-  if(!isRetry&&connected&&link==='wifi'){
-    closeWifi(true);setConn(false);info('WiFi disconnect ho gaya');return;
-  }
-  if(location.protocol!=='http:'){info('WiFi ke liye: phone ko ArmCar-ESP32 WiFi se jodo, phir Chrome mein http://192.168.4.1 kholo');return}
-  closeWifi(false);
-  wantWifi=true;
-  const sock=new WebSocket('ws://'+location.hostname+':81/');
-  ws=sock;
-  sock.onopen=()=>{
-    if(ws!==sock)return;
-    setConn(true,'wifi','WiFi');info('✅ WiFi connected');
-    sendRaw('V:'+$('spd').value);sendRaw('?');
-  };
+  if(!isRetry&&connected&&link==='wifi'){closeWifi(true);setConn(false);info('WiFi disconnect ho gaya.');return}
+  if(location.protocol!=='http:'){info('WiFi ke liye phone ko ArmCar-ESP32 WiFi se jodo, phir http://192.168.4.1 kholo.');return}
+  closeWifi(false);wantWifi=true;
+  const sock=new WebSocket('ws://'+location.hostname+':81/');ws=sock;
+  sock.onopen=()=>{if(ws!==sock)return;setConn(true,'wifi','WiFi');info('WiFi connected.');happy();sendRaw('V:'+$('spd').value);sendRaw('?')};
   sock.onmessage=e=>{
     if(ws!==sock)return;
     const d=String(e.data);
-    if(d.startsWith('RTC:')){
-      try{handleRTC(JSON.parse(d.slice(4))).catch(err=>info('WebRTC error: '+err.message))}catch(x){}
-    }else{
-      parseIn(d.endsWith('\n')?d:(d+'\n'));
-    }
+    if(d.startsWith('RTC:')){try{handleRTC(JSON.parse(d.slice(4))).catch(err=>info('WebRTC error: '+err.message))}catch(_){}}
+    else parseIn(d.endsWith('\n')?d:(d+'\n'));
   };
-  sock.onerror=()=>{if(ws===sock&&!connected)info('⚠ WiFi connection error. ArmCar-ESP32 se jude ho?')};
-  sock.onclose=()=>{
-    if(ws!==sock)return;
-    ws=null;
-    if(link==='wifi')setConn(false);
-    if(wantWifi)scheduleWifiRetry();
-  };
+  sock.onerror=()=>{if(ws===sock&&!connected)info('WiFi error: ArmCar-ESP32 se connected ho?')};
+  sock.onclose=()=>{if(ws!==sock)return;ws=null;if(link==='wifi')setConn(false);if(wantWifi)scheduleWifiRetry()};
 }
 $('bConn').addEventListener('click',connectBLE);
 $('bWifi').addEventListener('click',()=>connectWifi(false));
 $('bAP').addEventListener('click',()=>{
-  if(sendRaw(apOn?'W:0':'W:1'))info(apOn?'WiFi AP band ho raha hai...':'WiFi AP chalu: phone ko ArmCar-ESP32 (pass 12345678) se jodo, phir http://192.168.4.1 kholo');
+  if(sendRaw(apOn?'W:0':'W:1'))info(apOn?'WiFi AP band ho raha hai...':'WiFi AP on: ArmCar-ESP32 (pass 12345678) se jod kar http://192.168.4.1 kholo.');
 });
 const isLocalHost=['localhost','127.0.0.1','[::1]'].includes(location.hostname);
 if(location.protocol==='http:'&&location.hostname&&!isLocalHost)connectWifi(true);
 
-/* ===== toggles ===== */
+/* ===== Toggles ===== */
 const toggles=[];
 function mkToggle(id,group,onFn,offFn){
   const b=$(id);let st=false;
@@ -370,85 +907,81 @@ function mkToggle(id,group,onFn,offFn){
 }
 function stopModes(){toggles.filter(t=>t.group==='drive'&&t.get()).forEach(t=>t.set(false))}
 
-/* ===== drive ===== */
+/* ===== Drive + TF Sample Recording ===== */
 const validSamples=a=>Array.isArray(a)&&a.every(s=>s&&Array.isArray(s.x)&&s.x.length===3&&Number.isInteger(s.y)&&s.y>=0&&s.y<=3);
-let samples=loadJSON('armcarSamples',[],validSamples);
-let sampleDirty=0;
-function updateSampleCnt(){const el=$('tfcnt');if(el)el.textContent=`TF samples: ${samples.length}/30`}
-function persistSamples(force=false){
-  if(force||sampleDirty>=10){saveJSON('armcarSamples',samples);sampleDirty=0}
+let samples=loadJSON('armcarSamples',[],validSamples),sampleDirty=0;
+function updateSampleCnt(){
+  const n=samples.length;
+  $('tfcnt').textContent=`${n} / 30`;
+  $('tfbar').style.width=Math.min(100,Math.round((n/30)*100))+'%';
 }
+function persistSamples(force=false){if(force||sampleDirty>=10){saveJSON('armcarSamples',samples);sampleDirty=0}}
 updateSampleCnt();
 window.addEventListener('pagehide',()=>{if(sampleDirty>0)persistSamples(true)});
 
-function driveCmd(c,rec=true){
+function driveCmd(c,recSample=true){
   if($('simOnly').checked){simDrive(c);return}
-  if(sendRaw('D:'+c)&&rec&&c!=='S'&&ir.known&&!tfOn()){
+  if(sendRaw('D:'+c)&&recSample&&c!=='S'&&ir.known&&!tfOn()){
     const y='FBLR'.indexOf(c);
-    if(y>=0){
-      samples.push({x:[ir.f,ir.l,ir.r],y});
-      if(samples.length>2000)samples.shift();
-      sampleDirty++;updateSampleCnt();persistSamples(false);
-    }
+    if(y>=0){samples.push({x:[ir.f,ir.l,ir.r],y});if(samples.length>2000)samples.shift();sampleDirty++;updateSampleCnt();persistSamples(false)}
   }
 }
 function holdBtn(id,c){
   const el=$(id);let t=null;
   const fire=()=>driveCmd(c);
-  el.addEventListener('pointerdown',e=>{
-    e.preventDefault();try{el.setPointerCapture(e.pointerId)}catch(_){}
-    cancelCmds();stopModes();el.classList.add('on');fire();t=setInterval(fire,150);
-  });
+  el.addEventListener('pointerdown',e=>{e.preventDefault();try{el.setPointerCapture(e.pointerId)}catch(_){}cancelCmds();stopModes();el.classList.add('on');fire();t=setInterval(fire,150)});
   const end=()=>{if(t===null)return;clearInterval(t);t=null;el.classList.remove('on');driveCmd('S',false)};
   ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>el.addEventListener(ev,end));
   el.addEventListener('contextmenu',e=>e.preventDefault());
 }
 holdBtn('bF','F');holdBtn('bB','B');holdBtn('bL','L');holdBtn('bR','R');
+
 function emergencyStop(){
   flash($('bS'));cancelCmds();stopModes();driveCmd('S',false);
   if(!$('simOnly').checked&&connected)sendRaw('D:S');
+  setEyeMood('alert',900);
 }
 $('bS').addEventListener('click',emergencyStop);
+$('bEstopTop').addEventListener('click',emergencyStop);
 
-// Desktop keyboard control (Arrow keys / WASD + Space to stop)
+// Desktop keyboard drive
 const KEY_MAP={ArrowUp:'F',w:'F',W:'F',ArrowDown:'B',s:'B',S:'B',ArrowLeft:'L',a:'L',A:'L',ArrowRight:'R',d:'R',D:'R'};
 let activeKey=null,keyTimer=null;
 window.addEventListener('keydown',e=>{
   if(e.target&&/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
   if(e.code==='Space'){e.preventDefault();emergencyStop();return}
-  const c=KEY_MAP[e.key];
-  if(!c||e.repeat||activeKey===e.key)return;
+  const c=KEY_MAP[e.key];if(!c||e.repeat||activeKey===e.key)return;
   e.preventDefault();cancelCmds();stopModes();activeKey=e.key;driveCmd(c);
   clearInterval(keyTimer);keyTimer=setInterval(()=>driveCmd(c),150);
 });
-window.addEventListener('keyup',e=>{
-  if(e.key!==activeKey)return;
-  activeKey=null;clearInterval(keyTimer);keyTimer=null;driveCmd('S',false);
-});
+window.addEventListener('keyup',e=>{if(e.key!==activeKey)return;activeKey=null;clearInterval(keyTimer);keyTimer=null;driveCmd('S',false)});
 
 async function timedDrive(c,ms,runId){
   const t0=Date.now();
-  while(Date.now()-t0<ms){
-    if(runId!==cmdRunId){driveCmd('S',false);return false}
-    driveCmd(c,false);await sleep(150);
-  }
+  while(Date.now()-t0<ms){if(runId!==cmdRunId){driveCmd('S',false);return false}driveCmd(c,false);await sleep(150)}
   driveCmd('S',false);return runId===cmdRunId;
 }
 
 let spdT=null;
 $('spd').addEventListener('input',e=>{$('spdv').textContent=e.target.value;clearTimeout(spdT);spdT=setTimeout(()=>sendRaw('V:'+e.target.value),120)});
+
+function resetArmSlidersUI(){
+  for(let i=0;i<6;i++){const sl=$('arm'+i);if(sl)sl.value=90;const av=$('av'+i);if(av)av.textContent='90°'}
+}
 document.querySelectorAll('.one').forEach(b=>b.addEventListener('click',()=>{
   flash(b);const c=b.dataset.c;
-  if(sendRaw(c)&&c==='H'){
-    for(let i=0;i<6;i++){const sl=$('arm'+i);if(sl)sl.value=90;$('av'+i).textContent='90'}
-  }
+  if(sendRaw(c)&&c==='H')resetArmSlidersUI();
 }));
+$('bHomeQuick').addEventListener('click',()=>{
+  if(connected)sendRaw('H');
+  resetArmSlidersUI();
+});
 
-['Base','Shoulder','Elbow','Wrist','Gripper','Aux'].forEach((n,i)=>{
-  const d=document.createElement('div');
-  d.innerHTML=`<div class="sm">${n}: <span id="av${i}">90</span>°</div><input id="arm${i}" type="range" min="0" max="180" value="90" style="width:92%">`;
+['Base (CH0)','Shoulder (CH1)','Elbow (CH2)','Wrist (CH3)','Gripper (CH4)','Aux (CH5)'].forEach((n,i)=>{
+  const d=document.createElement('div');d.className='arm-row';
+  d.innerHTML=`<div class="field-label"><span>${n}</span><strong id="av${i}">90°</strong></div><input id="arm${i}" type="range" min="0" max="180" value="90">`;
   const inp=d.querySelector('input');let t=0;
-  inp.addEventListener('input',()=>{$('av'+i).textContent=inp.value;const now=Date.now();if(now-t>70){t=now;sendRaw(`A:${i}:${inp.value}`)}});
+  inp.addEventListener('input',()=>{$('av'+i).textContent=inp.value+'°';const now=Date.now();if(now-t>70){t=now;sendRaw(`A:${i}:${inp.value}`)}});
   inp.addEventListener('change',()=>sendRaw(`A:${i}:${inp.value}`));
   $('sliders').appendChild(d);
 });
@@ -460,19 +993,16 @@ const tRob=mkToggle('bRob','drive',()=>sendRaw('M:2'),()=>sendRaw('M:0'));
 const FATAL_VOICE_ERRS=new Set(['not-allowed','service-not-allowed','audio-capture']);
 const tVoice=mkToggle('bVoice',null,()=>{
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-  if(!SR){info('❌ Voice is browser/page mein support nahi (https chahiye)');return false}
+  if(!SR){info('Voice is browser mein support nahi (HTTPS Chrome chahiye).');return false}
   try{
     rec=new SR();rec.lang='hi-IN';rec.continuous=true;rec.interimResults=false;
     rec.onresult=e=>handleVoice(e.results[e.results.length-1][0].transcript.toLowerCase());
     rec.onend=()=>{if(voiceOn&&!speaking)try{rec.start()}catch(_){}};
-    rec.onerror=e=>{
-      info('Voice error: '+e.error);
-      if(FATAL_VOICE_ERRS.has(e.error)&&voiceOn)tVoice.set(false);
-    };
-    voiceOn=true;speaking=false;rec.start();
-    info('🎤 Bol ke dekho: aage, peeche, left, right, ruko, pakdo, chhodo, kholo, band');
+    rec.onerror=e=>{info('Voice error: '+e.error);if(FATAL_VOICE_ERRS.has(e.error)&&voiceOn)tVoice.set(false)};
+    voiceOn=true;speaking=false;rec.start();setEyeMood('listen');
+    info('Voice ON: aage, peeche, left, right, ruko, pakdo, chhodo, kholo, band, home');
   }catch(e){voiceOn=false;rec=null;info('Voice start error: '+e.message);return false}
-},()=>{voiceOn=false;speaking=false;if(rec){try{rec.stop()}catch(_){}rec=null}});
+},()=>{voiceOn=false;speaking=false;if(rec){try{rec.stop()}catch(_){}rec=null}setEyeMood('')});
 const VOICE=[
   [/ruko|रुको|रुक|stop/,['STOP']],[/pakad|पकड़|pick|उठाओ|uthao/,['PICK']],[/chhod|छोड़|drop|रखो|rakho/,['DROP']],
   [/khol|खोल|open/,['GRIP_OPEN']],[/band|बंद|close/,['GRIP_CLOSE']],[/home|होम/,['HOME']],
@@ -480,7 +1010,7 @@ const VOICE=[
   [/left|baay|बाएं|बायें|लेफ्ट/,['L:600']],[/right|daay|दाएं|दायें|राइट/,['R:600']]
 ];
 function handleVoice(t){
-  info('🎤 '+t);
+  info('Voice: "'+t+'"');
   for(const [re,cmds] of VOICE)if(re.test(t)){cancelCmds();stopModes();runCmds(cmds);return}
 }
 
@@ -496,28 +1026,22 @@ function onTilt(e){
   driveCmd(c,false);
 }
 mkToggle('bTilt','drive',async()=>{
-  if(!('DeviceOrientationEvent' in window)){info('❌ Orientation sensor is device mein nahi mila');return false}
-  try{if(DeviceOrientationEvent.requestPermission){if(await DeviceOrientationEvent.requestPermission()!=='granted')return false}}catch(e){return false}
+  if(!('DeviceOrientationEvent' in window)){info('Orientation sensor is device mein nahi mila.');return false}
+  try{if(DeviceOrientationEvent.requestPermission&&await DeviceOrientationEvent.requestPermission()!=='granted')return false}catch(_){return false}
   n0=null;if(connected)sendRaw('M:0');window.addEventListener('deviceorientation',onTilt);
-  info('Tilt ON: jis position mein phone hai wahi neutral. Aage jhukao = forward');
+  info('Tilt ON: current phone angle neutral hai. Aage jhukao = forward.');
 },()=>{window.removeEventListener('deviceorientation',onTilt);driveCmd('S',false)});
 
-/* ===== Camera + Gesture ===== */
+/* ===== Shared Camera + Gesture ===== */
 const cam=$('cam');
 let faceBusyAdd=false;
 async function getCam(){
-  if(!navigator.mediaDevices){throw new Error('Camera ke liye https chahiye (ya Chrome flag)')}
+  if(!navigator.mediaDevices)throw new Error('Camera ke liye HTTPS chahiye');
   if(!cam.srcObject){cam.srcObject=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'}});await cam.play()}
 }
-function releaseCam(){
-  if(cam.srcObject){
-    cam.srcObject.getTracks().forEach(t=>{try{t.stop()}catch(_){}});
-    cam.srcObject=null;
-  }
-}
-function maybeReleaseCam(){
-  if(!tGest.get()&&!tFace.get()&&!faceBusyAdd)releaseCam();
-}
+function releaseCam(){if(cam.srcObject){cam.srcObject.getTracks().forEach(t=>{try{t.stop()}catch(_){}});cam.srcObject=null}}
+function maybeReleaseCam(){if(!tGest.get()&&!tFace.get()&&!faceBusyAdd)releaseCam()}
+
 let hand=null,gTimer=null,gBusy=false,lastGest='S';
 const tGest=mkToggle('bGest','drive',async()=>{
   try{
@@ -540,24 +1064,23 @@ const tGest=mkToggle('bGest','drive',async()=>{
           c=['S','F','B','L','R'][n];
         }
         if(c!=='S'||lastGest!=='S'){driveCmd(c,false);lastGest=c}
-      }catch(e){}finally{gBusy=false}
+      }catch(_){}finally{gBusy=false}
     },200);
-    info('✋ Gesture: 0 ungli=stop, 1=aage, 2=peeche, 3=left, 4=right');
+    info('Gesture ON: 0 ungli=stop, 1=aage, 2=peeche, 3=left, 4=right');
   }catch(e){maybeReleaseCam();info('Gesture error: '+e.message);return false}
 },()=>{clearInterval(gTimer);gTimer=null;gBusy=false;driveCmd('S',false);setTimeout(maybeReleaseCam,0)});
 
-/* ===== Face greet ===== */
+/* ===== Face Greet ===== */
 const validFaces=a=>Array.isArray(a)&&a.every(f=>f&&typeof f.name==='string'&&Array.isArray(f.d)&&f.d.length===128);
 let faces=loadJSON('armcarFaces',[],validFaces),faceReady=false,fTimer=null,fBusy=false,lastGreet={};
 const FACE_URL='https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.13/model/';
 function renderFaces(){
   const el=$('faceList');el.innerHTML='';
-  if(!faces.length){el.textContent='';return}
   faces.forEach((f,idx)=>{
     const row=document.createElement('div');row.className='face-item';
     const lbl=document.createElement('span');lbl.textContent=f.name;
     const del=document.createElement('button');del.className='btn xs';del.textContent='Hatao';
-    del.addEventListener('click',()=>{faces.splice(idx,1);saveJSON('armcarFaces',faces);renderFaces();$('faceout').textContent='Chehra hata diya (total '+faces.length+')'});
+    del.addEventListener('click',()=>{faces.splice(idx,1);saveJSON('armcarFaces',faces);renderFaces();$('faceout').textContent='Removed (total '+faces.length+')'});
     row.appendChild(lbl);row.appendChild(del);el.appendChild(row);
   });
 }
@@ -572,24 +1095,24 @@ async function loadFace(){
 const detectFace=()=>faceapi.detectSingleFace(cam,new faceapi.TinyFaceDetectorOptions()).withFaceLandmarks().withFaceDescriptor();
 const tFace=mkToggle('bFace',null,async()=>{
   try{
-    $('faceout').textContent='Camera + model load ho raha hai...';
+    $('faceout').textContent='Camera + Face model load ho raha hai...';
     await getCam();await loadFace();
     fTimer=setInterval(async()=>{
       if(fBusy||!cam.srcObject||cam.readyState<2)return;fBusy=true;
       try{
         const r=await detectFace();
         if(!r){$('faceout').textContent='Chehra nahi dikha';return}
-        let best=null,bd=9;
-        for(const f of faces){const d=faceapi.euclideanDistance(r.descriptor,new Float32Array(f.d));if(d<bd){bd=d;best=f}}
-        if(best&&bd<0.5){
-          $('faceout').textContent=`${best.name} (${bd.toFixed(2)})`;
+        let bestF=null,bd=9;
+        for(const f of faces){const d=faceapi.euclideanDistance(r.descriptor,new Float32Array(f.d));if(d<bd){bd=d;bestF=f}}
+        if(bestF&&bd<0.5){
+          $('faceout').textContent=`${bestF.name} (match ${(1-bd).toFixed(2)})`;
           const now=Date.now();
-          if(!lastGreet[best.name]||now-lastGreet[best.name]>15000){lastGreet[best.name]=now;speak('Namaste '+best.name+'!');happy()}
+          if(!lastGreet[bestF.name]||now-lastGreet[bestF.name]>15000){lastGreet[bestF.name]=now;speak('Namaste '+bestF.name+'!');happy()}
         }else $('faceout').textContent='Anjaan chehra';
-      }catch(e){}finally{fBusy=false}
+      }catch(_){}finally{fBusy=false}
     },900);
   }catch(e){maybeReleaseCam();$('faceout').textContent='Face error: '+e.message;return false}
-},()=>{clearInterval(fTimer);fTimer=null;fBusy=false;$('faceout').textContent='Face band';setTimeout(maybeReleaseCam,0)});
+},()=>{clearInterval(fTimer);fTimer=null;fBusy=false;$('faceout').textContent='Face Greet band';setTimeout(maybeReleaseCam,0)});
 $('bAdd').addEventListener('click',async()=>{
   flash($('bAdd'));const n=$('pname').value.trim();
   if(!n){$('faceout').textContent='Pehle naam likho';return}
@@ -598,7 +1121,7 @@ $('bAdd').addEventListener('click',async()=>{
     await getCam();await loadFace();const r=await detectFace();
     if(!r){$('faceout').textContent='Chehra nahi dikha, camera ke saamne aao';return}
     faces.push({name:n,d:Array.from(r.descriptor)});saveJSON('armcarFaces',faces);renderFaces();
-    $('faceout').textContent='✅ Saved: '+n+' (total '+faces.length+')';
+    $('faceout').textContent='Saved: '+n+' (total '+faces.length+')';
   }catch(e){$('faceout').textContent='Error: '+e.message}
   finally{faceBusyAdd=false;maybeReleaseCam()}
 });
@@ -607,14 +1130,18 @@ renderFaces();
 
 /* ===== TF Brain ===== */
 let tfModel=null,tfTimer=null,tfTraining=false;const tfOn=()=>tTf.get();
+$('bTfClr').addEventListener('click',()=>{
+  samples=[];sampleDirty=0;saveJSON('armcarSamples',samples);updateSampleCnt();
+  $('tfout').textContent='Saare TF samples clear ho gaye.';
+});
 $('bTfTrain').addEventListener('click',async()=>{
   if(tfTraining)return;
   flash($('bTfTrain'));
-  if(samples.length<30){$('aiout').textContent=`Data kam hai (${samples.length}/30). Robot ko manually D-pad se chalao.`;return}
+  if(samples.length<30){$('tfout').textContent=`Data kam hai (${samples.length}/30). Pehle robot ko manually D-pad se chalao.`;return}
   tfTraining=true;$('bTfTrain').disabled=true;
   let xs=null,ys=null;
   try{
-    $('aiout').textContent='TF load ho raha hai...';
+    $('tfout').textContent='TensorFlow.js load ho raha hai...';
     await loadScript('https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js');
     persistSamples(true);
     xs=tf.tensor2d(samples.map(s=>s.x));
@@ -624,33 +1151,36 @@ $('bTfTrain').addEventListener('click',async()=>{
     tfModel.add(tf.layers.dense({units:12,activation:'relu',inputShape:[3]}));
     tfModel.add(tf.layers.dense({units:4,activation:'softmax'}));
     tfModel.compile({optimizer:tf.train.adam(0.05),loss:'categoricalCrossentropy'});
-    await tfModel.fit(xs,ys,{epochs:60,shuffle:true,callbacks:{onEpochEnd:(e,l)=>{$('aiout').textContent=`Training ${e+1}/60 loss ${l.loss.toFixed(3)}`}}});
+    await tfModel.fit(xs,ys,{epochs:60,shuffle:true,callbacks:{onEpochEnd:(e,l)=>{$('tfout').textContent=`Training ${e+1}/60 • loss ${l.loss.toFixed(3)}`}}});
     await tfModel.save('localstorage://armcar-brain');
-    $('aiout').textContent=`✅ TF Brain trained (${samples.length} samples). Ab "TF Brain ON" dabao.`;
-  }catch(e){$('aiout').textContent='TF error: '+e.message}
+    $('tfout').textContent=`TF Brain trained (${samples.length} samples). Ab "TF Brain ON" dabao.`;
+  }catch(e){$('tfout').textContent='TF error: '+e.message}
   finally{if(xs)xs.dispose();if(ys)ys.dispose();tfTraining=false;$('bTfTrain').disabled=false}
 });
 const tTf=mkToggle('bTf','drive',async()=>{
-  if(!connected){$('aiout').textContent='❌ Pehle Connect BLE ya Connect WiFi dabao';return false}
+  if(!connected){$('tfout').textContent='Pehle Connect BLE ya Connect WiFi dabayein.';return false}
   try{
     await loadScript('https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js');
     if(!tfModel)tfModel=await tf.loadLayersModel('localstorage://armcar-brain');
-  }catch(e){$('aiout').textContent='Pehle TF Train karo';return false}
+  }catch(_){$('tfout').textContent='Pehle Train Model dabayein.';return false}
   if(!sendRaw('M:0'))return false;
   tfTimer=setInterval(()=>{
     if(!ir.known||!tfModel||!connected)return;
     const a=tf.tidy(()=>tfModel.predict(tf.tensor2d([[ir.f,ir.l,ir.r]])).argMax(1).dataSync()[0]);
-    sendRaw('D:'+'FBLR'[a]);
+    const cmd='FBLR'[a];
+    $('tfout').textContent=`Live: IR(${ir.f},${ir.l},${ir.r}) → D:${cmd}`;
+    sendRaw('D:'+cmd);
   },250);
-  $('aiout').textContent='🧠 TF Brain chal raha hai';
+  $('tfout').textContent='TF Brain active — IR data par driving chal rahi hai.';
 },()=>{clearInterval(tfTimer);tfTimer=null;if(connected)driveCmd('S',false)});
 
-/* ===== AI Assistant (Gemini) ===== */
+/* ===== Gemini AI Assistant ===== */
 const DEFAULT_GEMINI_MODEL='gemini-3.5-flash-lite';
 try{$('apikey').value=localStorage.getItem('armcarKey')||'';}catch(_){}
-try{const savedM=localStorage.getItem('armcarModel');if(savedM&&[...$('aiModel').options].some(o=>o.value===savedM))$('aiModel').value=savedM;else $('aiModel').value=DEFAULT_GEMINI_MODEL;}catch(_){}
+try{const sm=localStorage.getItem('armcarModel');if(sm&&[...$('aiModel').options].some(o=>o.value===sm))$('aiModel').value=sm;else $('aiModel').value=DEFAULT_GEMINI_MODEL;}catch(_){}
 $('aiModel').addEventListener('change',()=>{try{localStorage.setItem('armcarModel',$('aiModel').value)}catch(_){}});
-$('bClrKey').addEventListener('click',()=>{$('apikey').value='';try{localStorage.removeItem('armcarKey')}catch(_){}$('aiout').textContent='API key hata di gayi'});
+$('bClrKey').addEventListener('click',()=>{$('apikey').value='';try{localStorage.removeItem('armcarKey')}catch(_){}$('aiout').textContent='API key clear ho gayi.'});
+document.querySelectorAll('.chip[data-q]').forEach(ch=>ch.addEventListener('click',()=>{$('aiq').value=ch.dataset.q}));
 
 async function runCmds(list){
   if(!Array.isArray(list)||!list.length)return;
@@ -665,20 +1195,18 @@ async function runCmds(list){
     else if(k==='STOP')driveCmd('S',false);
     else if(k==='GRIP_OPEN')sendRaw('GO');
     else if(k==='GRIP_CLOSE')sendRaw('GC');
-    else if(k==='HOME'){if(sendRaw('H'))for(let i=0;i<6;i++){const sl=$('arm'+i);if(sl)sl.value=90;$('av'+i).textContent='90'}await sleep(1500)}
+    else if(k==='HOME'){if(sendRaw('H'))resetArmSlidersUI();await sleep(1500)}
     else if(k==='PICK'){sendRaw('P');await sleep(4500)}
     else if(k==='DROP'){sendRaw('X');await sleep(4500)}
-    else if(k==='WAIT'){
-      const t0=Date.now();while(Date.now()-t0<ms){if(myId!==cmdRunId)break;await sleep(100)}
-    }
+    else if(k==='WAIT'){const t0=Date.now();while(Date.now()-t0<ms){if(myId!==cmdRunId)break;await sleep(100)}}
   }
 }
 $('bAsk').addEventListener('click',async()=>{
   flash($('bAsk'));
   const key=$('apikey').value.trim(),text=$('aiq').value.trim(),model=$('aiModel').value||DEFAULT_GEMINI_MODEL;
-  if(!key||!text){$('aiout').textContent='API key aur command dono likho';return}
+  if(!key||!text){$('aiout').textContent='API key aur command dono likho.';return}
   try{localStorage.setItem('armcarKey',key)}catch(_){}
-  $('bAsk').disabled=true;$('aiout').textContent='Soch raha hoon ('+model+')...';
+  $('bAsk').disabled=true;$('aiout').textContent=`Soch raha hoon (${model})...`;
   const sys='Tum ArmCar robot ke assistant ho (4WD car + arm). Sirf JSON do: {"say":"chhota Hinglish jawab","cmds":[...]}. cmds mein sirf ye strings: "F:ms","B:ms","L:ms","R:ms" (ms 100-3000), "STOP","GRIP_OPEN","GRIP_CLOSE","HOME","PICK","DROP","WAIT:ms". Agar koi robot command nahi hai to cmds khali rakho.';
   try{
     const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`,{
@@ -689,105 +1217,265 @@ $('bAsk').addEventListener('click',async()=>{
     const txt=j.candidates?.[0]?.content?.parts?.[0]?.text;
     if(!txt)throw new Error('Empty AI response');
     const out=JSON.parse(txt);
-    $('aiout').textContent='🤖 '+(out.say||'ok');speak(out.say||'');happy();
+    $('aiout').textContent='ArmCar AI: '+(out.say||'ok');speak(out.say||'');happy();
     cancelCmds();stopModes();await runCmds(Array.isArray(out.cmds)?out.cmds:[]);
   }catch(e){$('aiout').textContent='AI error: '+e.message}
   finally{$('bAsk').disabled=false}
 });
 
-/* ===== Simulation + RL ===== */
-const N=12,C=28,cv=$('sim'),cx=cv.getContext('2d');cv.width=cv.height=N*C;
+/* ===== UPGRADED RL SIMULATION (Anti-spin Q-learning + Trails + Rays + Curve + Policy Matrix) ===== */
+const GN=12,CW=40,CH=30,cv=$('sim'),cx=cv.getContext('2d');
+cv.width=GN*CW;cv.height=GN*CH;
 const DX=[0,1,0,-1],DY=[-1,0,1,0];
+const ACT_LABEL=['▲ F','◄ L','► R'];
 const validQ=a=>Array.isArray(a)&&a.length===8&&a.every(r=>Array.isArray(r)&&r.length===3&&r.every(Number.isFinite));
-let grid,bot={x:1,y:1,d:1};
 let Q=loadJSON('armcarQ',null,validQ)||Array.from({length:8},()=>[0,0,0]);
-const best=r=>r.indexOf(Math.max(...r));
+let grid=[],bot={x:1,y:1,d:1},trail=[],visited=new Set(),lastHit=false;
+let rlEpisodes=0,rlHist=[],rlTraining=false,wTimer=null,rlStepCount=0,rlCols=0;
+
+const best=r=>{
+  let bi=0,bv=r[0];
+  for(let i=1;i<r.length;i++)if(r[i]>bv){bv=r[i];bi=i}
+  return bi;
+};
 const blocked=(x,y)=>!grid[y]||grid[y][x]!==0;
-function makeGrid(){return Array.from({length:N},(_,y)=>Array.from({length:N},(_,x)=>(x==0||y==0||x==N-1||y==N-1||(Math.random()<.14&&(x>2||y>2)))?1:0))}
+function makeGrid(){
+  const g=Array.from({length:GN},(_,y)=>Array.from({length:GN},(_,x)=>(x===0||y===0||x===GN-1||y===GN-1||(Math.random()<0.15&&(x>2||y>2)))?1:0));
+  g[1][1]=0;g[1][2]=0;g[2][1]=0;return g;
+}
 function sense(b){
   const f=blocked(b.x+DX[b.d],b.y+DY[b.d])?1:0;
   const l=blocked(b.x+DX[(b.d+3)%4],b.y+DY[(b.d+3)%4])?1:0;
   const r=blocked(b.x+DX[(b.d+1)%4],b.y+DY[(b.d+1)%4])?1:0;
   return f*4+l*2+r;
 }
-function step(b,a){
-  if(a===0){if(blocked(b.x+DX[b.d],b.y+DY[b.d]))return -5;b.x+=DX[b.d];b.y+=DY[b.d];return 1}
-  b.d=(b.d+(a===1?3:1))%4;return -0.1;
+function stepRL(b,a,vis){
+  if(a===0){
+    const nx=b.x+DX[b.d],ny=b.y+DY[b.d];
+    if(blocked(nx,ny)){lastHit=true;return -8}
+    b.x=nx;b.y=ny;lastHit=false;
+    const key=`${nx},${ny}`;
+    if(vis&&!vis.has(key)){vis.add(key);return 1.6}
+    return 0.8;
+  }
+  const newD=(b.d+(a===1?3:1))%4;
+  b.d=newD;lastHit=false;
+  // Slightly discourage turning straight toward a wall when another path may be open
+  return blocked(b.x+DX[newD],b.y+DY[newD])?-0.6:-0.2;
+}
+function countOpenCells(){
+  let n=0;for(let y=0;y<GN;y++)for(let x=0;x<GN;x++)if(grid[y][x]===0)n++;return Math.max(1,n);
+}
+function newMap(){
+  grid=makeGrid();bot={x:1,y:1,d:1};trail=[{x:1,y:1}];visited=new Set(['1,1']);
+  lastHit=false;rlStepCount=0;rlCols=0;drawSim();renderQTable();updateRLMetrics();
+}
+function simDrive(c){
+  if(c==='F'){const r=stepRL(bot,0,visited);if(r<0)rlCols++}
+  else if(c==='L')stepRL(bot,1,visited);
+  else if(c==='R')stepRL(bot,2,visited);
+  else if(c==='B'){
+    const bx=bot.x-DX[bot.d],by=bot.y-DY[bot.d];
+    if(!blocked(bx,by)){bot.x=bx;bot.y=by;visited.add(`${bx},${by}`);lastHit=false}else{lastHit=true;rlCols++}
+  }
+  trail.push({x:bot.x,y:bot.y});if(trail.length>120)trail.shift();
+  drawSim();renderQTable();updateRLMetrics();
 }
 function drawSim(){
   cx.clearRect(0,0,cv.width,cv.height);
-  for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(grid[y][x]){cx.fillStyle='#294a7a';cx.fillRect(x*C+1,y*C+1,C-2,C-2)}
-  cx.save();cx.translate(bot.x*C+C/2,bot.y*C+C/2);cx.rotate(bot.d*Math.PI/2);
-  cx.fillStyle='#4ade80';cx.beginPath();cx.moveTo(0,-11);cx.lineTo(9,10);cx.lineTo(-9,10);cx.closePath();cx.fill();cx.restore();
-}
-function newMap(){grid=makeGrid();bot={x:1,y:1,d:1};drawSim()}
-function simDrive(c){
-  if(c==='F')step(bot,0);else if(c==='L')step(bot,1);else if(c==='R')step(bot,2);
-  else if(c==='B'){const bx=bot.x-DX[bot.d],by=bot.y-DY[bot.d];if(!blocked(bx,by)){bot.x=bx;bot.y=by}}
-  drawSim();
-}
-function trainQ(n){
-  let tot=0,cnt=0;
-  for(let ep=0;ep<n;ep++){
-    grid=makeGrid();bot={x:1,y:1,d:1};
-    const eps=Math.max(.05,.4*(1-ep/n));
-    for(let t=0;t<200;t++){
-      const s=sense(bot);
-      const a=Math.random()<eps?Math.floor(Math.random()*3):best(Q[s]);
-      const r=step(bot,a);const s2=sense(bot);
-      Q[s][a]+=.2*(r+.9*Math.max(...Q[s2])-Q[s][a]);
-      if(ep>=n-20){tot+=r;cnt++}
+  // Subtle grid background
+  cx.fillStyle='#080c14';cx.fillRect(0,0,cv.width,cv.height);
+  cx.strokeStyle='rgba(255,255,255,0.045)';cx.lineWidth=1;
+  for(let i=0;i<=GN;i++){cx.beginPath();cx.moveTo(i*CW,0);cx.lineTo(i*CW,cv.height);cx.stroke();cx.beginPath();cx.moveTo(0,i*CH);cx.lineTo(cv.width,i*CH);cx.stroke()}
+
+  // Visited coverage wash
+  visited.forEach(k=>{
+    const [vx,vy]=k.split(',').map(Number);
+    cx.fillStyle='rgba(212,175,106,0.09)';cx.fillRect(vx*CW+1,vy*CH+1,CW-2,CH-2);
+  });
+
+  // Walls / obstacles with bevel
+  for(let y=0;y<GN;y++)for(let x=0;x<GN;x++)if(grid[y][x]){
+    cx.fillStyle='#1d293f';cx.fillRect(x*CW+2,y*CH+2,CW-4,CH-4);
+    cx.strokeStyle='rgba(148,163,184,0.22)';cx.lineWidth=1;cx.strokeRect(x*CW+2,y*CH+2,CW-4,CH-4);
+  }
+
+  // Breadcrumb trail
+  if(trail.length>1){
+    cx.lineWidth=2.4;cx.lineCap='round';cx.lineJoin='round';
+    for(let i=1;i<trail.length;i++){
+      const a=i/trail.length;
+      cx.strokeStyle=`rgba(212,175,106,${(a*0.65).toFixed(2)})`;
+      cx.beginPath();
+      cx.moveTo(trail[i-1].x*CW+CW/2,trail[i-1].y*CH+CH/2);
+      cx.lineTo(trail[i].x*CW+CW/2,trail[i].y*CH+CH/2);
+      cx.stroke();
     }
   }
-  newMap();return cnt?tot/cnt:0;
+
+  // 3 IR Sensor laser rays (F, L, R)
+  const bx=bot.x*CW+CW/2,by=bot.y*CH+CH/2;
+  const s=sense(bot);
+  const rays=[
+    {d:bot.d,hit:(s>>2)&1},
+    {d:(bot.d+3)%4,hit:(s>>1)&1},
+    {d:(bot.d+1)%4,hit:s&1}
+  ];
+  rays.forEach(ry=>{
+    cx.strokeStyle=ry.hit?'rgba(239,68,68,0.9)':'rgba(34,197,94,0.65)';
+    cx.lineWidth=2;cx.beginPath();cx.moveTo(bx,by);
+    cx.lineTo(bx+DX[ry.d]*(CW*0.72),by+DY[ry.d]*(CH*0.72));cx.stroke();
+  });
+
+  // Robot chassis
+  cx.save();cx.translate(bx,by);cx.rotate(bot.d*Math.PI/2);
+  cx.fillStyle=lastHit?'#ef4444':'#edd090';
+  cx.shadowColor=lastHit?'rgba(239,68,68,.7)':'rgba(212,175,106,.65)';cx.shadowBlur=12;
+  cx.beginPath();cx.moveTo(0,-12);cx.lineTo(11,10);cx.lineTo(0,6);cx.lineTo(-11,10);cx.closePath();cx.fill();
+  cx.shadowBlur=0;
+  cx.fillStyle='#0b0e14';cx.beginPath();cx.arc(0,-2,2.8,0,6.29);cx.fill();
+  cx.restore();
 }
-$('bTrain').addEventListener('click',()=>{
-  flash($('bTrain'));tW.set(false);$('simout').textContent='Training...';
-  setTimeout(()=>{const s=trainQ(300);$('simout').textContent=`✅ Train done. Avg reward/step: ${s.toFixed(2)} (max 1.0)`},30);
-});
-let wTimer=null;
+
+function updateRLMetrics(lastAvg=null){
+  $('rlEp').textContent=rlEpisodes;
+  if(lastAvg!==null)$('rlRew').textContent=lastAvg.toFixed(2);
+  else if(rlHist.length)$('rlRew').textContent=rlHist[rlHist.length-1].r.toFixed(2);
+  $('rlCol').textContent=rlHist.length?rlHist[rlHist.length-1].c.toFixed(1):rlCols.toFixed(1);
+  const pct=Math.round((visited.size/countOpenCells())*100);
+  $('rlCov').textContent=pct+'%';
+}
+function drawChart(){
+  const svg=$('rlChart');
+  if(!rlHist.length){svg.innerHTML=`<text x="180" y="58" text-anchor="middle" fill="#64748b" font-size="11" font-family="sans-serif">Train 300 dabane par reward curve dikhega</text>`;return}
+  const vals=rlHist.map(h=>h.r);
+  const min=Math.min(-1,Math.min(...vals)-0.2),max=Math.max(1.2,Math.max(...vals)+0.2);
+  const span=max-min||1;
+  const pts=vals.map((v,i)=>`${(i/Math.max(1,vals.length-1)*340+10).toFixed(1)},${(100-((v-min)/span)*86).toFixed(1)}`).join(' ');
+  const y0=(100-((0-min)/span)*86).toFixed(1);
+  svg.innerHTML=`
+    <line x1="10" y1="${y0}" x2="350" y2="${y0}" stroke="rgba(255,255,255,0.14)" stroke-dasharray="4,3"/>
+    <polyline fill="none" stroke="#d4af6a" stroke-width="2.2" points="${pts}"/>
+    <text x="12" y="14" fill="#9aa3b2" font-size="10" font-family="monospace">max ${max.toFixed(1)}</text>
+    <text x="12" y="106" fill="#9aa3b2" font-size="10" font-family="monospace">min ${min.toFixed(1)}</text>
+    <text x="348" y="14" text-anchor="end" fill="#edd090" font-size="10" font-family="monospace">last ${vals[vals.length-1].toFixed(2)}</text>`;
+}
+function renderQTable(){
+  const body=$('qBody');if(!body)return;
+  const cur=sense(bot);
+  body.innerHTML='';
+  for(let s=0;s<8;s++){
+    const f=(s>>2)&1,l=(s>>1)&1,r=s&1,b=best(Q[s]);
+    const tr=document.createElement('tr');
+    if(s===cur)tr.className='active-state';
+    tr.innerHTML=`<td>${f}${l}${r}</td><td>${Q[s][0].toFixed(2)}</td><td>${Q[s][1].toFixed(2)}</td><td>${Q[s][2].toFixed(2)}</td><td></td>`;
+    const btn=document.createElement('button');btn.className='act-btn';btn.type='button';btn.textContent=ACT_LABEL[b];
+    btn.title='Click to override action for state '+f+l+r;
+    btn.addEventListener('click',()=>{
+      const next=(b+1)%3,hi=Math.max(...Q[s],0)+0.5;
+      Q[s][next]=+(hi.toFixed(2));
+      renderQTable();
+      $('simout').textContent=`State ${f}${l}${r} override → ${ACT_LABEL[next]}`;
+    });
+    tr.lastChild.appendChild(btn);
+    body.appendChild(tr);
+  }
+}
+
+function trainQChunked(totalEps){
+  if(rlTraining)return;
+  tW.set(false);
+  rlTraining=true;
+  $('bTrain').disabled=true;$('bTrain1k').disabled=true;
+  let done=0,winRew=0,winSteps=0,winCols=0;
+  function chunk(){
+    const batch=25;
+    for(let k=0;k<batch&&done<totalEps;k++,done++){
+      grid=makeGrid();bot={x:1,y:1,d:1};const vis=new Set(['1,1']);
+      const eps=Math.max(0.04,0.45*(1-done/totalEps));
+      let epCols=0;
+      for(let t=0;t<160;t++){
+        const s=sense(bot);
+        const a=Math.random()<eps?Math.floor(Math.random()*3):best(Q[s]);
+        const r=stepRL(bot,a,vis);
+        if(lastHit)epCols++;
+        const s2=sense(bot);
+        Q[s][a]+=0.25*(r+0.92*Math.max(...Q[s2])-Q[s][a]);
+        winRew+=r;winSteps++;
+      }
+      winCols+=epCols;rlEpisodes++;
+    }
+    const avg=winSteps?winRew/winSteps:0;
+    const avgC=winCols/Math.max(1,Math.min(batch,done));
+    rlHist.push({r:avg,c:avgC});if(rlHist.length>60)rlHist.shift();
+    winRew=0;winSteps=0;winCols=0;
+    $('simout').textContent=`Training ${done}/${totalEps} • Avg reward/step: ${avg.toFixed(2)} • Col/ep: ${avgC.toFixed(1)}`;
+    updateRLMetrics(avg);drawChart();
+    if(done<totalEps)setTimeout(chunk,0);
+    else{
+      rlTraining=false;$('bTrain').disabled=false;$('bTrain1k').disabled=false;
+      newMap();
+      $('simout').textContent=`Training complete (${rlEpisodes} total ep). Avg reward: ${avg.toFixed(2)} • Click "Watch AI" or "Send Policy".`;
+    }
+  }
+  chunk();
+}
+
+function stepWatch(){
+  const a=best(Q[sense(bot)]);
+  stepRL(bot,a,visited);
+  if(lastHit)rlCols++;
+  trail.push({x:bot.x,y:bot.y});if(trail.length>120)trail.shift();
+  drawSim();renderQTable();updateRLMetrics();
+  if(++rlStepCount>260){tW.set(false);$('simout').textContent=`Run finished • Coverage ${$('rlCov').textContent} • Collisions ${rlCols}`}
+}
+$('bTrain').addEventListener('click',()=>{flash($('bTrain'));trainQChunked(300)});
+$('bTrain1k').addEventListener('click',()=>{flash($('bTrain1k'));trainQChunked(1000)});
 const tW=mkToggle('bWatch','sim',()=>{
-  let n=0;newMap();
-  wTimer=setInterval(()=>{step(bot,best(Q[sense(bot)]));drawSim();if(++n>300)tW.set(false)},150);
+  if(rlTraining)return false;
+  if(Q.every(r=>r.every(v=>v===0))){$('simout').textContent='Pehle Train 300 dabao (abhi Q-table khali hai).';return false}
+  newMap();
+  wTimer=setInterval(stepWatch,+$('rlSpd').value);
 },()=>{clearInterval(wTimer);wTimer=null});
+$('rlSpd').addEventListener('input',e=>{
+  const v=+e.target.value;
+  $('rlSpdv').textContent=(v<=80?'Fast':v<=180?'Normal':'Slow')+` (${v}ms)`;
+  if(tW.get()){clearInterval(wTimer);wTimer=setInterval(stepWatch,v)}
+});
+$('bStep').addEventListener('click',()=>{flash($('bStep'));tW.set(false);stepWatch()});
+$('bClrTrail').addEventListener('click',()=>{trail=[{x:bot.x,y:bot.y}];visited=new Set([`${bot.x},${bot.y}`]);rlCols=0;drawSim();updateRLMetrics()});
 $('bMap').addEventListener('click',()=>{flash($('bMap'));newMap()});
-$('bReset').addEventListener('click',()=>{flash($('bReset'));tW.set(false);Q=Array.from({length:8},()=>[0,0,0]);$('simout').textContent='AI reset ho gaya'});
+$('bReset').addEventListener('click',()=>{
+  flash($('bReset'));tW.set(false);
+  Q=Array.from({length:8},()=>[0,0,0]);rlEpisodes=0;rlHist=[];
+  renderQTable();drawChart();updateRLMetrics(0);
+  $('simout').textContent='RL Q-table reset ho gaya.';
+});
 $('bSend').addEventListener('click',()=>{
   flash($('bSend'));
-  if(Q.every(r=>r.every(v=>v===0))){$('simout').textContent='⚠ Pehle Train 300 ya Load dabao (policy abhi khali hai)';return}
+  if(Q.every(r=>r.every(v=>v===0))){$('simout').textContent='Pehle Train 300 ya Load Q-Table dabao (policy khali hai).';return}
   const pol=Q.map(best);
-  if(sendRaw('Q:'+pol.join(',')))$('simout').textContent='Policy robot ko bheji: '+pol.join(',');
+  if(sendRaw('Q:'+pol.join(',')))$('simout').textContent='Policy robot ko bheji: Q:'+pol.join(',');
 });
-$('bSave').addEventListener('click',()=>{flash($('bSave'));$('simout').textContent=saveJSON('armcarQ',Q)?'Saved ✔':'Save fail (storage full/blocked)'});
+$('bSave').addEventListener('click',()=>{flash($('bSave'));$('simout').textContent=saveJSON('armcarQ',Q)?'Q-Table saved in browser.':'Save fail (storage full/blocked).'});
 $('bLoad').addEventListener('click',()=>{
   flash($('bLoad'));tW.set(false);
   const q=loadJSON('armcarQ',null,validQ);
-  if(q){Q=q;$('simout').textContent='Loaded ✔'}else $('simout').textContent='Koi valid saved AI nahi';
+  if(q){Q=q;renderQTable();$('simout').textContent='Saved Q-Table loaded.'}
+  else $('simout').textContent='Koi valid saved Q-Table nahi mili.';
 });
 
-/* ===== 2-phone WebRTC camera (WiFi mode) ===== */
+/* ===== 2-Phone WebRTC Camera (WiFi Mode) ===== */
 let myRole='ctrl',pc=null,localStream=null,pendIce=[];
 const rtcCfg={iceServers:[]};
-function sig(o){
-  if(link==='wifi'&&ws&&ws.readyState===1){ws.send('RTC:'+JSON.stringify(o));return true}
-  info('Video ke liye pehle Connect WiFi karo');return false;
-}
-function stopLocalCam(){
-  if(localStream){localStream.getTracks().forEach(t=>{try{t.stop()}catch(_){}});localStream=null}
-  $('localVideo').srcObject=null;$('bStartCam').classList.remove('on');
-}
-function closePc(){
-  if(pc){try{pc.close()}catch(_){}pc=null}
-  pendIce=[];
-}
+function sig(o){if(link==='wifi'&&ws&&ws.readyState===1){ws.send('RTC:'+JSON.stringify(o));return true}info('Video ke liye pehle Connect WiFi karo.');return false}
+function stopLocalCam(){if(localStream){localStream.getTracks().forEach(t=>{try{t.stop()}catch(_){}});localStream=null}$('localVideo').srcObject=null;$('bStartCam').classList.remove('on')}
+function closePc(){if(pc){try{pc.close()}catch(_){}pc=null}pendIce=[]}
 function switchRole(r){
   if(r===myRole)return;
   cancelCmds();stopModes();
-  if(r==='robot'){
-    tVoice.set(false);tFace.set(false);tW.set(false);releaseCam();closePc();
-  }else{
-    stopLocalCam();closePc();
-  }
+  if(r==='robot'){tVoice.set(false);tFace.set(false);tW.set(false);releaseCam();closePc()}
+  else{stopLocalCam();closePc()}
   myRole=r;
   $('viewRobot').style.display=r==='robot'?'block':'none';
   $('viewCtrl').style.display=r==='robot'?'none':'block';
@@ -797,46 +1485,48 @@ $('bRoleCtrl').addEventListener('click',()=>switchRole('ctrl'));
 $('bRoleRobot').addEventListener('click',()=>switchRole('robot'));
 $('bStartCam').addEventListener('click',async()=>{
   try{
-    if(!navigator.mediaDevices)throw new Error('Camera ke liye https ya Chrome flag chahiye');
+    if(!navigator.mediaDevices)throw new Error('Camera ke liye HTTPS ya Chrome flag chahiye');
     stopLocalCam();
     localStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:640,height:480},audio:false});
     $('localVideo').srcObject=localStream;$('bStartCam').classList.add('on');
-    info('Robot camera ready. Controller phone se Connect Video Stream dabao.');
+    info('Robot camera ready. Controller phone par Connect Video Stream dabayein.');
   }catch(e){info('Camera error: '+e.message)}
 });
-$('bStream').addEventListener('click',()=>{flash($('bStream'));if(sig({from:'ctrl',type:'REQUEST'}))info('Video maang raha hoon...')});
-async function flushIce(){for(const c of pendIce){try{await pc.addIceCandidate(c)}catch(e){}}pendIce=[]}
+$('bStream').addEventListener('click',()=>{flash($('bStream'));if(sig({from:'ctrl',type:'REQUEST'}))info('Video request bhej raha hoon...')});
+async function flushIce(){for(const c of pendIce){try{await pc.addIceCandidate(c)}catch(_){}}pendIce=[]}
 function wirePcState(peer){
   peer.onconnectionstatechange=()=>{
     if(pc!==peer)return;
-    if(peer.connectionState==='failed'||peer.connectionState==='disconnected')info('⚠ Video stream '+peer.connectionState);
-    else if(peer.connectionState==='connected')info('📹 Live video connected');
+    if(peer.connectionState==='failed'||peer.connectionState==='disconnected')info('Video stream '+peer.connectionState);
+    else if(peer.connectionState==='connected')info('Live video connected.');
   };
 }
 async function handleRTC(m){
   if(!m||m.from===myRole)return;
-  if(myRole==='ctrl'&&m.type==='NO_CAM'){info('⚠ Robot phone par pehle "Start Camera Stream" dabao');return}
+  if(myRole==='ctrl'&&m.type==='NO_CAM'){info('Robot phone par pehle Start Camera Stream dabayein.');return}
   if(myRole==='robot'&&m.type==='REQUEST'){
-    if(!localStream){info('Pehle Start Camera Stream dabao');sig({from:'robot',type:'NO_CAM'});return}
+    if(!localStream){info('Pehle Start Camera Stream dabayein.');sig({from:'robot',type:'NO_CAM'});return}
     closePc();pc=new RTCPeerConnection(rtcCfg);wirePcState(pc);
     localStream.getTracks().forEach(t=>pc.addTrack(t,localStream));
     pc.onicecandidate=e=>{if(e.candidate)sig({from:'robot',candidate:e.candidate})};
     const o=await pc.createOffer();await pc.setLocalDescription(o);sig({from:'robot',offer:o});
-    info('Video controller ko bhej raha hoon');
+    info('Video controller ko bhej raha hoon...');
   }else if(myRole==='ctrl'&&m.offer){
     closePc();pc=new RTCPeerConnection(rtcCfg);wirePcState(pc);
-    pc.ontrack=e=>{const rv=$('remoteVideo');rv.srcObject=e.streams[0];rv.play().catch(()=>{});info('📹 Live video connected')};
+    pc.ontrack=e=>{const rv=$('remoteVideo');rv.srcObject=e.streams[0];rv.play().catch(()=>{});info('Live video connected.')};
     pc.onicecandidate=e=>{if(e.candidate)sig({from:'ctrl',candidate:e.candidate})};
     await pc.setRemoteDescription(m.offer);await flushIce();
     const a=await pc.createAnswer();await pc.setLocalDescription(a);sig({from:'ctrl',answer:a});
   }else if(myRole==='robot'&&m.answer&&pc){
     await pc.setRemoteDescription(m.answer);await flushIce();
   }else if(m.candidate){
-    if(pc&&pc.remoteDescription){try{await pc.addIceCandidate(m.candidate)}catch(e){}}
+    if(pc&&pc.remoteDescription){try{await pc.addIceCandidate(m.candidate)}catch(_){}}
     else pendIce.push(m.candidate);
   }
 }
 
+// Init
+drawChart();
 newMap();
 </script>
 </body>
