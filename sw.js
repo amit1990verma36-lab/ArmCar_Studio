@@ -1,4 +1,4 @@
-const CACHE_NAME = 'armcar-studio-v3';
+const CACHE_NAME = 'armcar-studio-v4';
 const APP_SHELL = [
   './',
   './index.html',

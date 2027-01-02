@@ -1601,9 +1601,9 @@ function agCfgLoad(){
   ['agTok','agTokR'].forEach(id=>{if($(id))$(id).value=tok});
 }
 function agCfgSync(fromRobot=false){
-  const appId=($(fromRobot?'agAppIdR':'agAppId').value||'').trim();
+  const appId=($(fromRobot?'agAppIdR':'agAppId').value||'').replace(/\s+/g,'');
   const chan=($(fromRobot?'agChanR':'agChan').value||'armcar-1').trim()||'armcar-1';
-  const tok=($(fromRobot?'agTokR':'agTok').value||'').trim();
+  const tok=($(fromRobot?'agTokR':'agTok').value||'').replace(/\s+/g,'');
   ['agAppId','agAppIdR'].forEach(id=>{if($(id))$(id).value=appId});
   ['agChan','agChanR'].forEach(id=>{if($(id))$(id).value=chan});
   ['agTok','agTokR'].forEach(id=>{if($(id))$(id).value=tok});
@@ -1738,6 +1738,11 @@ async function agStart(role){
     if(outEl)outEl.textContent='Channel name daalein (jaise armcar-1).';
     return;
   }
+  if(tok&&tok.length<60){
+    if(outEl)outEl.textContent=`Ye Temp Token galat lag raha hai (${tok.length} chars — shayad Primary Certificate copy ho gaya!). Agora Console me "Generate Temp Token" dabakar 007... wala lamba token paste karein.`;
+    info('Invalid Temp Token format.');
+    return;
+  }
   agJoining=true;
   setAgUI('wait','CONNECTING');
   if(outEl)outEl.textContent='Agora RTC SDK load & channel join ho raha hai...';
@@ -1830,8 +1835,16 @@ async function agStart(role){
   }catch(e){
     await agLeave();
     setAgUI('err','ERROR');
-    if(outEl)outEl.textContent='Agora error: '+e.message;
-    info('Agora: '+e.message);
+    const em=String(e&&e.message||e);
+    const meta=`[AppID: ${appId.length}ch • Chan: "${chan}" • Token: ${tok?tok.length+'ch':'EMPTY'}]`;
+    let hint='';
+    if(/dynamic use static key/i.test(em)){
+      hint='\nFix: Is project me Token required hai. "Generate Temp Token" (Channel="'+chan+'", UID=0/blank) se 007... wala token Temp Token box me paste karein.';
+    }else if(/invalid token|token.*expire/i.test(em)){
+      hint='\nFix: Temp Token expire ho gaya, Channel name mismatch hai, ya UID 0 ke alawa kisi aur number par bana hai. Naya Temp Token (UID=0, Channel="'+chan+'") banayein.';
+    }
+    if(outEl)outEl.textContent=`Agora error: ${em}\n${meta}${hint}`;
+    info('Agora: '+em);
   }finally{
     agJoining=false;
   }
