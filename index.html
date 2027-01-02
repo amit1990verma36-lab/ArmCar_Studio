@@ -726,28 +726,28 @@ canvas#sim{
         <div class="card">
           <div class="card-head">
             <div>
-              <h2 class="card-title">ESP32 Pinout Quick-Ref</h2>
-              <div class="card-sub">Matches Robo_circuit + Armcar_final upgrades</div>
+              <h2 class="card-title">ESP32-C3 SuperMini Pinout</h2>
+              <div class="card-sub">Left: 5V, G, 3.3, 4, 3, 2, 1, 0 • Right: 5, 6, 7, 8, 9, 10, 20, 21</div>
             </div>
           </div>
           <div style="overflow-x:auto">
             <table class="pin-table">
-              <thead><tr><th>C3 SuperMini Pin</th><th>Connected To</th><th>Wire Color</th></tr></thead>
+              <thead><tr><th>C3 SuperMini Pin (Pos)</th><th>Connected To</th><th>Wire Color</th></tr></thead>
               <tbody>
-                <tr><td><code>5V (VBUS)</code></td><td>Buck OUT+ (5.0–5.5V via 1000µF Cap)*</td><td><span class="swatch" style="background:#fb7185"></span>Coral Red</td></tr>
-                <tr><td><code>3.3V</code></td><td>PCA9685 VCC &amp; IR VCC (3.3V logic!)</td><td><span class="swatch" style="background:#f43f5e"></span>Rose Pink</td></tr>
-                <tr><td><code>G (GND)</code></td><td>Common GND (All boards)</td><td><span class="swatch" style="background:#475569"></span>Black</td></tr>
-                <tr><td><code>GPIO 0 / 1</code></td><td>L298N IN1 / IN2 (Left)</td><td><span class="swatch" style="background:#38bdf8"></span>Sky / Cyan</td></tr>
-                <tr><td><code>GPIO 3 / 10</code></td><td>L298N IN3 / IN4 (Right)</td><td><span class="swatch" style="background:#f97316"></span>Orange / Yellow</td></tr>
-                <tr><td><code>GPIO 6 / 7</code></td><td>L298N ENA / ENB (PWM, jumper off)</td><td><span class="swatch" style="background:#7dd3fc"></span>Light Sky / Gold</td></tr>
-                <tr><td><code>GPIO 4 / 5</code></td><td>PCA9685 SDA / SCL (I2C, addr 0x40)</td><td><span class="swatch" style="background:#22c55e"></span>Green / Gold</td></tr>
-                <tr><td><code>GPIO 20 / 21</code></td><td>IR Left / IR Right OUT (Active LOW)</td><td><span class="swatch" style="background:#a855f7"></span>Purple / White</td></tr>
-                <tr><td><code>GPIO 2*</code></td><td>IR Front OUT (clear on boot!)</td><td><span class="swatch" style="background:#14b8a6"></span>Teal</td></tr>
-                <tr><td><code>GPIO 8*</code></td><td>Dock Switch (INPUT_PULLUP + LED)</td><td><span class="swatch" style="background:#ec4899"></span>Pink</td></tr>
+                <tr><td><code>5V</code> (L1 • VBUS)</td><td>Buck OUT+ (5.0–5.5V via 1000µF Cap)*</td><td><span class="swatch" style="background:#fb7185"></span>Coral Red</td></tr>
+                <tr><td><code>3.3</code> (L3 • 3.3V)</td><td>PCA9685 VCC &amp; IR VCC (3.3V logic!)</td><td><span class="swatch" style="background:#f43f5e"></span>Rose Pink</td></tr>
+                <tr><td><code>G</code> (L2 • GND)</td><td>Common GND (All boards)</td><td><span class="swatch" style="background:#475569"></span>Black</td></tr>
+                <tr><td><code>GPIO 0 / 1</code> (L8/L7)</td><td>L298N IN1 / IN2 (Left)</td><td><span class="swatch" style="background:#38bdf8"></span>Sky / Cyan</td></tr>
+                <tr><td><code>GPIO 3 / 10</code> (L5/R6)</td><td>L298N IN3 / IN4 (Right)</td><td><span class="swatch" style="background:#f97316"></span>Orange / Yellow</td></tr>
+                <tr><td><code>GPIO 6 / 7</code> (R2/R3)</td><td>L298N ENA / ENB (PWM, jumper off)</td><td><span class="swatch" style="background:#7dd3fc"></span>Light Sky / Gold</td></tr>
+                <tr><td><code>GPIO 4 / 5</code> (L4/R1)</td><td>PCA9685 SDA / SCL (I2C, addr 0x40)</td><td><span class="swatch" style="background:#22c55e"></span>Green / Gold</td></tr>
+                <tr><td><code>GPIO 20 / 21</code> (R7/R8)</td><td>IR Left / IR Right OUT (Active LOW)</td><td><span class="swatch" style="background:#a855f7"></span>Purple / White</td></tr>
+                <tr><td><code>GPIO 2*</code> (L6)</td><td>IR Front OUT (clear on boot!)</td><td><span class="swatch" style="background:#14b8a6"></span>Teal</td></tr>
+                <tr><td><code>GPIO 8*</code> (R4)</td><td>Dock Switch (INPUT_PULLUP + LED)</td><td><span class="swatch" style="background:#ec4899"></span>Pink</td></tr>
               </tbody>
             </table>
           </div>
-          <p class="sm-note"><strong>*ESP32-C3 SuperMini Safety:</strong> External <code>5V</code> aur USB-C <strong>ek saath mat lagao</strong>! L298N ka <strong>5V-EN jumper hata dein</strong>. Servos (<code>5× MG90S</code>, <code>CH0–CH4</code>) ko alag <strong>5.0–5.5V / 3A–5A Buck</strong> se <code>PCA9685 V+</code> par power dein. <code>GPIO 9</code> (BOOT) free rakha hai.</p>
+          <p class="sm-note"><strong>*ESP32-C3 SuperMini Safety:</strong> External <code>5V</code> aur USB-C <strong>ek saath mat lagao</strong>! L298N ka <strong>5V-EN jumper hata dein</strong>. Servos (<code>5× MG90S</code>, <code>CH0–CH4</code>) ko alag <strong>5.0–5.5V / 3A–5A Buck</strong> se <code>PCA9685 V+</code> par power dein. <code>GPIO 9</code> (R5 BOOT) free rakha hai.</p>
         </div>
 
         <div class="card">
