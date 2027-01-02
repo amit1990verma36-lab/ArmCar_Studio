@@ -1,21 +1,24 @@
 /*
  * ArmCar_BLE_Only.ino
  * ===================
- * ESP32 4WD Robot Car + 6-DOF Arm — SIRF BLE VERSION (NO WiFi!)
+ * ESP32-C3 SuperMini — 4WD Robot Car + 5/6-DOF Arm (BLE ONLY, NO WiFi!)
  *
- * 100% compatible with ArmCar_Studio BLE mode (Nordic UART Service)
+ * 100% compatible with ArmCar_Studio BLE + Agora RTC Bridge (Nordic UART Service)
  *
  * Arduino IDE Setup:
- *   - Board:   "ESP32 Dev Module" (Core 2.x ya 3.x dono supported!)
+ *   - Board:   "ESP32C3 Dev Module" (Core 2.x ya 3.x dono supported!)
+ *   - USB CDC On Boot: "Enabled" (Serial Monitor ke liye!)
  *   - Library: "Adafruit PWM Servo Driver Library" (Library Manager se install karein)
  *   - Built-in: Wire, Preferences, BLEDevice, BLEServer, BLEUtils, BLE2902
+ *   - POWER RULE: 5V pin par external Buck ya USB-C — dono ek saath KABHI mat lagao!
  *
- * Hardware Pinout (ArmCar_Pin_Table.png ke hisaab se):
- *   L298N Left  IN1=25, IN2=26, ENA(PWM)=18 (jumper hatao!)
- *   L298N Right IN3=27, IN4=14, ENB(PWM)=19 (jumper hatao!)
- *   PCA9685     SDA=21, SCL=22, addr=0x40 (50Hz, CH0..CH5)
- *   IR Sensors  Left=32, Right=33, Front=35 (input-only), Active LOW
- *   Dock Switch GPIO 4 (INPUT_PULLUP, optional)
+ * ESP32-C3 SuperMini Pinout (NO strapping conflicts on motors/I2C!):
+ *   L298N Left  IN1=GPIO 0, IN2=GPIO 1, ENA(PWM)=GPIO 6 (jumper hatao!)
+ *   L298N Right IN3=GPIO 3, IN4=GPIO 10, ENB(PWM)=GPIO 7 (jumper hatao!)
+ *   PCA9685     SDA=GPIO 4, SCL=GPIO 5, addr=0x40 (50Hz, CH0..CH4 + CH5 Aux*)
+ *   IR Sensors  Left=GPIO 20 (RX), Right=GPIO 21 (TX), Front=GPIO 2 (Active LOW*)
+ *   Dock Switch GPIO 8 (INPUT_PULLUP + onboard blue LED, optional)
+ *   BOOT Button GPIO 9 (FREE — untouched!)
  */
 
 #include <Arduino.h>
@@ -34,22 +37,22 @@
 #define UART_RX_UUID      "6e400002-b5a3-f393-e0a9-e50e24dcca9e"
 #define UART_TX_UUID      "6e400003-b5a3-f393-e0a9-e50e24dcca9e"
 
-// ===================== PIN DEFINITIONS ==============================
-static const uint8_t PIN_IN1     = 25;  // L298N Left A
-static const uint8_t PIN_IN2     = 26;  // L298N Left B
-static const uint8_t PIN_IN3     = 27;  // L298N Right A
-static const uint8_t PIN_IN4     = 14;  // L298N Right B
-static const uint8_t PIN_ENA     = 18;  // L298N Left PWM (remove jumper!)
-static const uint8_t PIN_ENB     = 19;  // L298N Right PWM (remove jumper!)
+// ===================== ESP32-C3 SUPERMINI PIN DEFINITIONS ===========
+static const uint8_t PIN_IN1      = 0;   // L298N Left A
+static const uint8_t PIN_IN2      = 1;   // L298N Left B
+static const uint8_t PIN_IN3      = 3;   // L298N Right A
+static const uint8_t PIN_IN4      = 10;  // L298N Right B
+static const uint8_t PIN_ENA      = 6;   // L298N Left PWM (remove jumper!)
+static const uint8_t PIN_ENB      = 7;   // L298N Right PWM (remove jumper!)
 
-static const uint8_t PIN_SDA     = 21;  // PCA9685 SDA
-static const uint8_t PIN_SCL     = 22;  // PCA9685 SCL
+static const uint8_t PIN_SDA      = 4;   // PCA9685 SDA (off strapping pins!)
+static const uint8_t PIN_SCL      = 5;   // PCA9685 SCL (off strapping pins!)
 static const uint8_t PCA9685_ADDR = 0x40;
 
-static const uint8_t PIN_IR_L    = 32;  // Active LOW
-static const uint8_t PIN_IR_R    = 33;  // Active LOW
-static const uint8_t PIN_IR_F    = 35;  // Active LOW (input-only pin)
-static const uint8_t PIN_DOCK    = 4;   // Optional Dock switch (INPUT_PULLUP)
+static const uint8_t PIN_IR_L     = 20;  // Active LOW (UART0 RX pin — safe w/ USB CDC)
+static const uint8_t PIN_IR_R     = 21;  // Active LOW (UART0 TX pin — safe w/ USB CDC)
+static const uint8_t PIN_IR_F     = 2;   // Active LOW (strapping: power-on pe front clear rakho!)
+static const uint8_t PIN_DOCK     = 8;   // Optional Dock switch (INPUT_PULLUP; onboard blue LED)
 
 // Motor PWM config (ESP32 Core 2.x & 3.x compatible)
 static const uint32_t PWM_FREQ   = 20000;
@@ -58,10 +61,10 @@ static const uint8_t  CH_ENA     = 0;
 static const uint8_t  CH_ENB     = 1;
 
 // ===================== PCA9685 SERVO CONFIG =========================
-// Apne servos ke hisaab se pulse range adjust kar sakte hain
+// MG90S Metal Gear 180 deg servos (agar end-stop par buzz kare to 600..2400 use karein)
 static const uint16_t SERVO_MIN_US = 500;
 static const uint16_t SERVO_MAX_US = 2500;
-static const uint8_t  NUM_SERVOS   = 6;  // CH0=Base, CH1=Shoulder, CH2=Elbow, CH3=Wrist, CH4=Gripper, CH5=Aux
+static const uint8_t  NUM_SERVOS   = 6;  // CH0=Base, CH1=Shoulder, CH2=Elbow, CH3=Wrist, CH4=Gripper, CH5=Aux*
 
 static const int GRIP_OPEN_DEG  = 140;
 static const int GRIP_CLOSE_DEG = 40;
@@ -569,7 +572,7 @@ void setup() {
 
   pinMode(PIN_IR_L, INPUT);
   pinMode(PIN_IR_R, INPUT);
-  pinMode(PIN_IR_F, INPUT);           // GPIO 35 input-only (no pullup)
+  pinMode(PIN_IR_F, INPUT);           // GPIO 2 (strapping: power-on pe IR unobstructed rakho!)
   pinMode(PIN_DOCK, INPUT_PULLUP);
 
   loadSettings();
