@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="description" content="Luxury ESP32 4WD Robot ArmCar Controller with BLE, WiFi WebSocket, WebRTC Live Camera, Gemini AI, TensorFlow Brain, RL Q-Learning Simulation, Voice, Gesture, Tilt, and Face Greet.">
+<meta name="description" content="Luxury ESP32 4WD Robot ArmCar Controller with Agora RTC Live Camera & Control Bridge, BLE (Nordic UART), Gemini AI, TensorFlow Brain, RL Q-Learning Simulation, Voice, Gesture, Tilt, and Face Greet.">
 <meta name="theme-color" content="#090b0f">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -350,7 +350,7 @@ canvas#sim{
 
 <main class="shell">
   <div class="status-banner">
-    <span id="info">BLE (GitHub Pages) ya WiFi (http://192.168.4.1) se ArmCar connect karein.</span>
+    <span id="info">Final Setup: Car Phone (BLE ↔ ESP32) ⇄ Agora RTC (Video + Control) ⇄ Controller Phone (PWA).</span>
   </div>
 
   <!-- Connection & Role Bar -->
@@ -358,31 +358,43 @@ canvas#sim{
     <div class="conn-bar" style="margin:0">
       <div class="btn-group">
         <button class="btn gold sm" id="bConn" type="button">Connect BLE</button>
-        <button class="btn sm" id="bWifi" type="button">Connect WiFi</button>
-        <button class="btn sm" id="bAP" type="button">WiFi AP: OFF</button>
+        <button class="btn sm" id="bAgoraTop" type="button">Agora: OFF</button>
+        <button class="btn sm" id="bWifi" type="button" style="display:none">Connect WiFi</button>
+        <button class="btn sm" id="bAP" type="button" style="display:none">WiFi AP: OFF</button>
         <button class="btn sm gold" id="bInstall" type="button" style="display:none">Install App</button>
       </div>
       <div class="btn-group">
         <button class="btn sm on" id="bRoleCtrl" type="button">Controller</button>
-        <button class="btn sm" id="bRoleRobot" type="button">Robot Cam Phone</button>
+        <button class="btn sm" id="bRoleRobot" type="button">Car Phone (Cam + BLE)</button>
       </div>
     </div>
   </section>
 
-  <!-- Robot Camera Sender Mode View -->
+  <!-- Robot Camera Sender + BLE Bridge Mode View -->
   <section id="viewRobot" style="display:none">
-    <div class="card" style="max-width:600px;margin:0 auto">
+    <div class="card" style="max-width:620px;margin:0 auto">
       <div class="card-head">
         <div>
-          <h2 class="card-title">Robot Camera Sender (WebRTC)</h2>
-          <div class="card-sub">Is phone ko robot chassis par mount karein</div>
+          <h2 class="card-title">Car Phone Bridge (Agora RTC + BLE)</h2>
+          <div class="card-sub">Is phone ko car par rakhein: Phone Cam → Agora RTC • Commands → BLE → ESP32</div>
         </div>
+        <span class="pill" id="agBridgeBadge" style="font-size:10px">IDLE</span>
       </div>
       <video id="localVideo" autoplay playsinline muted></video>
-      <div class="btn-group" style="justify-content:center;margin-top:10px">
-        <button class="btn gold" id="bStartCam" type="button">Start Camera Stream</button>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">
+        <input type="text" id="agAppIdR" placeholder="Agora App ID (32-char)">
+        <input type="text" id="agChanR" placeholder="Channel (e.g. armcar-1)" value="armcar-1">
       </div>
-      <p class="sm-note" style="text-align:center">Dono phone <strong>ArmCar-ESP32</strong> WiFi se jude hon. Doosre phone par Vision &amp; Cam tab se <em>Connect Video Stream</em> dabayein.</p>
+      <div class="row-inline" style="margin-top:8px">
+        <input type="text" id="agTokR" placeholder="Temp Token (optional — Testing mode me blank chhodein)">
+        <button class="btn sm" id="bAgCamFlip" type="button">Flip Cam</button>
+      </div>
+      <div class="btn-group" style="justify-content:center;margin-top:10px">
+        <button class="btn gold" id="bStartCam" type="button">Start Agora Camera + Bridge</button>
+        <button class="btn sm" id="bStopCam" type="button" style="display:none">Stop</button>
+      </div>
+      <div class="out-box" id="agRobotOut" style="margin-top:10px">Step 1: Upar <strong>Connect BLE</strong> se ESP32 (<code>ArmCar-ESP32</code>) jodein.<br>Step 2: Agora App ID &amp; Channel daal kar <strong>Start Agora Camera + Bridge</strong> dabayein.</div>
+      <p class="sm-note" style="text-align:center">Safety Watchdog ON: agar 4G/5G ya Controller disconnected ho to car phone <code>D:S</code> (STOP) ESP32 ko bhej dega.</p>
     </div>
   </section>
 
@@ -597,19 +609,30 @@ canvas#sim{
     <!-- TAB 4: VISION & LIVE CAMERA -->
     <section class="panel" id="tab-vision">
       <div class="grid-2">
-        <!-- WebRTC Live Camera -->
+        <!-- Agora RTC Live Camera & Control -->
         <div class="card">
           <div class="card-head">
             <div>
-              <h2 class="card-title">Robot Live Camera (WebRTC)</h2>
-              <div class="card-sub">2-phone local WiFi video stream (no internet needed)</div>
+              <h2 class="card-title">Robot Live Camera (Agora RTC)</h2>
+              <div class="card-sub">4G/5G Internet low-latency video + remote control via Car Phone</div>
             </div>
+            <span class="pill" id="agCtrlBadge" style="font-size:10px">OFFLINE</span>
           </div>
           <video id="remoteVideo" autoplay playsinline muted></video>
-          <div class="btn-group" style="margin-top:8px">
-            <button class="btn gold sm" id="bStream" type="button">Connect Video Stream</button>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">
+            <input type="text" id="agAppId" placeholder="Agora App ID (32-char)">
+            <input type="text" id="agChan" placeholder="Channel (e.g. armcar-1)" value="armcar-1">
           </div>
-          <p class="sm-note">Dono phones <strong>ArmCar-ESP32</strong> WiFi se jude hon. Ek phone ko top bar mein <em>Robot Cam Phone</em> set karke camera start karein.</p>
+          <div class="row-inline" style="margin-top:8px">
+            <input type="text" id="agTok" placeholder="Temp Token (optional — Testing mode me blank chhodein)">
+            <button class="btn sm" id="bAgClear" type="button">Clear</button>
+          </div>
+          <div class="btn-group" style="margin-top:8px">
+            <button class="btn gold sm" id="bStream" type="button">Connect Agora</button>
+            <button class="btn sm" id="bStreamOff" type="button" style="display:none">Disconnect</button>
+          </div>
+          <div class="out-box" id="agCtrlOut" style="margin-top:8px">Dono phones me same <strong>Agora App ID</strong> &amp; <strong>Channel</strong> daalein. Car Phone ko top bar se <em>Car Phone (Cam + BLE)</em> set karke BLE + Camera Start karein.</div>
+          <p class="sm-note">Keys sirf browser ke <code>localStorage</code> me save hoti hain. Testing mode ke liye Agora Console me project bana kar App ID copy karein (10,000 free mins/month).</p>
         </div>
 
         <!-- Face Greet & Gesture Camera -->
@@ -664,9 +687,9 @@ canvas#sim{
             <div class="row-inline" style="margin-bottom:8px;gap:10px;display:flex;align-items:center">
               <label style="font-size:11px;color:var(--muted);width:68px;flex-shrink:0">Camera</label>
               <select id="visSrc" style="flex:1;min-width:0;width:100%">
-                <option value="auto" selected>Auto (WebRTC → Phone Cam)</option>
+                <option value="auto" selected>Auto (Agora RTC → Phone Cam)</option>
                 <option value="local">Phone Local Camera</option>
-                <option value="remote">Robot WebRTC Stream</option>
+                <option value="remote">Car Phone Agora Stream</option>
               </select>
             </div>
             <div class="row-inline" style="margin-bottom:8px;gap:10px;display:flex;align-items:center">
@@ -827,15 +850,24 @@ function resetTelemetry(){
   nbuf='';ir={f:0,l:0,r:0,known:false};apOn=false;updateIRUI();
   $('bAP').classList.remove('on');$('bAP').textContent='WiFi AP: OFF';
 }
+function updateConnUI(){
+  const agOk=typeof agoraConnected!=='undefined'&&agoraConnected;
+  const anyConn=connected||agOk;
+  $('bar').classList.toggle('ok',anyConn);
+  if(connected&&agOk)$('cs').textContent=`${link==='ble'?'BLE':'WiFi'}+Agora`;
+  else if(connected)$('cs').textContent=link==='ble'?(dev&&dev.name||'BLE'):'WiFi';
+  else if(agOk)$('cs').textContent='Agora RTC';
+  else $('cs').textContent='Disconnected';
+}
+function isRemoteReady(){return connected||(myRole==='ctrl'&&typeof agoraConnected!=='undefined'&&agoraConnected)}
 function setConn(v,kind,name){
   const wasConn=connected;
   connected=v;link=v?kind:'none';
   if(!v){
     rx=null;tx=null;bleQ=[];resetTelemetry();
-    if(wasConn){cancelCmds();stopModes()}
+    if(wasConn&&!(myRole==='ctrl'&&typeof agoraConnected!=='undefined'&&agoraConnected)){cancelCmds();stopModes()}
   }
-  $('bar').classList.toggle('ok',v);
-  $('cs').textContent=v?(name||kind):'Disconnected';
+  updateConnUI();
   $('bConn').classList.toggle('on',v&&kind==='ble');
   $('bConn').textContent=(v&&kind==='ble')?'BLE Disconnect':'Connect BLE';
   $('bWifi').classList.toggle('on',v&&kind==='wifi');
@@ -879,13 +911,20 @@ async function pumpBle(){
   if(bleQ.length&&rx&&connected&&link==='ble')pumpBle();
 }
 function sendRaw(line){
-  if(!connected){setLast(line+' (offline)',false);info('Pehle Connect BLE ya Connect WiFi dabayein.');return false}
-  if(link==='wifi'){
+  // In Controller mode: prefer direct local BLE if connected, otherwise send over Agora RTC data stream to Car Phone
+  if(connected&&link==='ble'&&rx){
+    enqueueBle(line);setLast(line);return true;
+  }
+  if(myRole==='ctrl'&&typeof agoraConnected!=='undefined'&&agoraConnected&&typeof agoraSendCmd==='function'){
+    const ok=agoraSendCmd(line);
+    setLast(line+(ok?' (AG)':' (AG err)'),ok);
+    return ok;
+  }
+  if(connected&&link==='wifi'){
     if(ws&&ws.readyState===1){ws.send(line);setLast(line);return true}
     setLast(line+' (WiFi band)',false);return false;
   }
-  if(!rx){setLast(line+' (BLE ready nahi)',false);return false}
-  enqueueBle(line);setLast(line);return true;
+  setLast(line+' (offline)',false);info('Pehle Connect BLE (direct) ya Agora RTC (remote Car Phone) connect karein.');return false;
 }
 function parseIn(txt){
   nbuf+=txt;let i;
@@ -893,7 +932,12 @@ function parseIn(txt){
     const l=nbuf.slice(0,i).trim();nbuf=nbuf.slice(i+1);
     const sm=/^S:([01])([01])([01])/.exec(l);
     const wm=/^W:([01])/.exec(l);
-    if(sm){ir={f:+sm[1],l:+sm[2],r:+sm[3],known:true};updateIRUI()}
+    if(sm){
+      ir={f:+sm[1],l:+sm[2],r:+sm[3],known:true};updateIRUI();
+      if(myRole==='robot'&&typeof agoraConnected!=='undefined'&&agoraConnected&&typeof agoraSendTel==='function'){
+        agoraSendTel(`S:${ir.f}${ir.l}${ir.r}`);
+      }
+    }
     else if(wm){apOn=wm[1]==='1';$('bAP').classList.toggle('on',apOn);$('bAP').textContent='WiFi AP: '+(apOn?'ON':'OFF')}
   }
   if(nbuf.length>256)nbuf='';
@@ -1007,7 +1051,12 @@ holdBtn('bF','F');holdBtn('bB','B');holdBtn('bL','L');holdBtn('bR','R');
 
 function emergencyStop(){
   flash($('bS'));cancelCmds();stopModes();driveCmd('S',false);
-  if(!$('simOnly').checked&&connected)sendRaw('D:S');
+  if(!$('simOnly').checked&&isRemoteReady()){
+    sendRaw('D:S');
+    if(myRole==='ctrl'&&typeof agoraConnected!=='undefined'&&agoraConnected&&!connected){
+      setTimeout(()=>{try{agoraSendCmd('D:S')}catch(_){}},60);
+    }
+  }
   setEyeMood('alert',900);
 }
 $('bS').addEventListener('click',emergencyStop);
@@ -1042,7 +1091,7 @@ document.querySelectorAll('.one').forEach(b=>b.addEventListener('click',()=>{
   if(sendRaw(c)&&c==='H')resetArmSlidersUI();
 }));
 $('bHomeQuick').addEventListener('click',()=>{
-  if(connected)sendRaw('H');
+  if(isRemoteReady())sendRaw('H');
   resetArmSlidersUI();
 });
 
@@ -1097,7 +1146,7 @@ function onTilt(e){
 mkToggle('bTilt','drive',async()=>{
   if(!('DeviceOrientationEvent' in window)){info('Orientation sensor is device mein nahi mila.');return false}
   try{if(DeviceOrientationEvent.requestPermission&&await DeviceOrientationEvent.requestPermission()!=='granted')return false}catch(_){return false}
-  n0=null;if(connected)sendRaw('M:0');window.addEventListener('deviceorientation',onTilt);
+  n0=null;if(isRemoteReady())sendRaw('M:0');window.addEventListener('deviceorientation',onTilt);
   info('Tilt ON: current phone angle neutral hai. Aage jhukao = forward.');
 },()=>{window.removeEventListener('deviceorientation',onTilt);driveCmd('S',false)});
 
@@ -1120,7 +1169,7 @@ const tGest=mkToggle('bGest','drive',async()=>{
       const fs=await V.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
       hand=await V.HandLandmarker.createFromOptions(fs,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task'},runningMode:'VIDEO',numHands:1});
     }
-    if(connected)sendRaw('M:0');
+    if(isRemoteReady())sendRaw('M:0');
     lastGest='';
     gTimer=setInterval(()=>{
       if(gBusy||!cam.srcObject||cam.readyState<2)return;
@@ -1227,21 +1276,21 @@ $('bTfTrain').addEventListener('click',async()=>{
   finally{if(xs)xs.dispose();if(ys)ys.dispose();tfTraining=false;$('bTfTrain').disabled=false}
 });
 const tTf=mkToggle('bTf','drive',async()=>{
-  if(!connected){$('tfout').textContent='Pehle Connect BLE ya Connect WiFi dabayein.';return false}
+  if(!isRemoteReady()){$('tfout').textContent='Pehle Connect BLE ya Agora RTC connect karein.';return false}
   try{
     await loadScript('https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js');
     if(!tfModel)tfModel=await tf.loadLayersModel('localstorage://armcar-brain');
   }catch(_){$('tfout').textContent='Pehle Train Model dabayein.';return false}
   if(!sendRaw('M:0'))return false;
   tfTimer=setInterval(()=>{
-    if(!ir.known||!tfModel||!connected)return;
+    if(!ir.known||!tfModel||!isRemoteReady())return;
     const a=tf.tidy(()=>tfModel.predict(tf.tensor2d([[ir.f,ir.l,ir.r]])).argMax(1).dataSync()[0]);
     const cmd='FBLR'[a];
     $('tfout').textContent=`Live: IR(${ir.f},${ir.l},${ir.r}) → D:${cmd}`;
     sendRaw('D:'+cmd);
   },250);
   $('tfout').textContent='TF Brain active — IR data par driving chal rahi hai.';
-},()=>{clearInterval(tfTimer);tfTimer=null;if(connected)driveCmd('S',false)});
+},()=>{clearInterval(tfTimer);tfTimer=null;if(isRemoteReady())driveCmd('S',false)});
 
 /* ===== Gemini AI Assistant ===== */
 const DEFAULT_GEMINI_MODEL='gemini-3.5-flash-lite';
@@ -1534,65 +1583,294 @@ $('bLoad').addEventListener('click',()=>{
   else $('simout').textContent='Koi valid saved Q-Table nahi mili.';
 });
 
-/* ===== 2-Phone WebRTC Camera (WiFi Mode) ===== */
-let myRole='ctrl',pc=null,localStream=null,pendIce=[];
-const rtcCfg={iceServers:[]};
-function sig(o){if(link==='wifi'&&ws&&ws.readyState===1){ws.send('RTC:'+JSON.stringify(o));return true}info('Video ke liye pehle Connect WiFi karo.');return false}
-function stopLocalCam(){if(localStream){localStream.getTracks().forEach(t=>{try{t.stop()}catch(_){}});localStream=null}$('localVideo').srcObject=null;$('bStartCam').classList.remove('on')}
-function closePc(){if(pc){try{pc.close()}catch(_){}pc=null}pendIce=[]}
+/* ===== Final Agora RTC Live Video + Control BLE Bridge ===== */
+const AGORA_SDK_URL='https://download.agora.io/sdk/release/AgoraRTC_N-4.25.0.js';
+let myRole='ctrl',agClient=null,agCamTrack=null,agoraConnected=false,agJoining=false;
+let agFacing='environment',agWatchTimer=null,agLastDriveMs=0,agCarMoving=false;
+const agDec=new TextDecoder();
+
+function agCfgLoad(){
+  let appId='',chan='armcar-1',tok='';
+  try{
+    appId=localStorage.getItem('agoraAppId')||'';
+    chan=localStorage.getItem('agoraChannel')||'armcar-1';
+    tok=localStorage.getItem('agoraToken')||'';
+  }catch(_){}
+  ['agAppId','agAppIdR'].forEach(id=>{if($(id))$(id).value=appId});
+  ['agChan','agChanR'].forEach(id=>{if($(id))$(id).value=chan});
+  ['agTok','agTokR'].forEach(id=>{if($(id))$(id).value=tok});
+}
+function agCfgSync(fromRobot=false){
+  const appId=($(fromRobot?'agAppIdR':'agAppId').value||'').trim();
+  const chan=($(fromRobot?'agChanR':'agChan').value||'armcar-1').trim()||'armcar-1';
+  const tok=($(fromRobot?'agTokR':'agTok').value||'').trim();
+  ['agAppId','agAppIdR'].forEach(id=>{if($(id))$(id).value=appId});
+  ['agChan','agChanR'].forEach(id=>{if($(id))$(id).value=chan});
+  ['agTok','agTokR'].forEach(id=>{if($(id))$(id).value=tok});
+  try{
+    localStorage.setItem('agoraAppId',appId);
+    localStorage.setItem('agoraChannel',chan);
+    localStorage.setItem('agoraToken',tok);
+  }catch(_){}
+  return {appId,chan,tok:tok||null};
+}
+['agAppId','agChan','agTok'].forEach(id=>$(id)&&$(id).addEventListener('change',()=>agCfgSync(false)));
+['agAppIdR','agChanR','agTokR'].forEach(id=>$(id)&&$(id).addEventListener('change',()=>agCfgSync(true)));
+if($('bAgClear'))$('bAgClear').addEventListener('click',()=>{
+  ['agAppId','agAppIdR','agTok','agTokR'].forEach(id=>{if($(id))$(id).value=''});
+  ['agChan','agChanR'].forEach(id=>{if($(id))$(id).value='armcar-1'});
+  try{localStorage.removeItem('agoraAppId');localStorage.removeItem('agoraToken');localStorage.removeItem('agoraChannel')}catch(_){}
+  $('agCtrlOut').textContent='Agora credentials local browser se clear ho gayi.';
+});
+agCfgLoad();
+
+function setAgUI(state,label){
+  agoraConnected=(state==='live');
+  updateConnUI();
+  const bt=$('bAgoraTop');
+  if(bt){bt.classList.toggle('on',agoraConnected);bt.textContent=agoraConnected?'Agora: LIVE':'Agora: OFF'}
+  ['agCtrlBadge','agBridgeBadge'].forEach(id=>{
+    const el=$(id);if(!el)return;
+    el.textContent=label;
+    el.style.color=state==='live'?'#4ade80':(state==='wait'?'#fde047':(state==='err'?'#f87171':''));
+  });
+  if($('bStream'))$('bStream').style.display=(myRole==='ctrl'&&!agoraConnected)?'inline-flex':'none';
+  if($('bStreamOff'))$('bStreamOff').style.display=(myRole==='ctrl'&&agoraConnected)?'inline-flex':'none';
+  if($('bStartCam'))$('bStartCam').style.display=(myRole==='robot'&&!agoraConnected)?'inline-flex':'none';
+  if($('bStopCam'))$('bStopCam').style.display=(myRole==='robot'&&agoraConnected)?'inline-flex':'none';
+}
+
+function isAllowedEspCmd(cmd){
+  if(typeof cmd!=='string')return false;
+  const c=cmd.trim();
+  if(/^(GO|GC|H|P|X|\?)$/.test(c))return true;
+  if(/^D:[FBLRS]$/.test(c))return true;
+  if(/^V:(?:[89]\d|1\d\d|2[0-4]\d|25[0-5])$/.test(c))return true;
+  if(/^A:[0-5]:(?:180|1[0-7]\d|[1-9]?\d)$/.test(c))return true;
+  if(/^M:[0-2]$/.test(c))return true;
+  if(/^Q:[0-2](?:,[0-2]){7}$/.test(c))return true;
+  return false;
+}
+
+function agoraSendJson(obj){
+  if(!agClient||!agoraConnected)return false;
+  try{
+    const s=JSON.stringify(obj);
+    if(s.length>900)return false;
+    agClient.sendStreamMessage(s,false).catch(()=>{});
+    return true;
+  }catch(_){return false}
+}
+function agoraSendCmd(line){
+  return agoraSendJson({k:'cmd',v:String(line),t:Date.now()});
+}
+function agoraSendTel(line){
+  return agoraSendJson({k:'tel',v:String(line),t:Date.now()});
+}
+
+function agStartWatchdog(){
+  clearInterval(agWatchTimer);
+  agWatchTimer=setInterval(()=>{
+    if(myRole==='robot'&&agCarMoving&&Date.now()-agLastDriveMs>700){
+      agCarMoving=false;
+      if(connected&&link==='ble'&&rx)enqueueBle('D:S');
+      if($('agRobotOut'))$('agRobotOut').textContent='Watchdog: signal pause mila — safety STOP (D:S) bheja.';
+    }
+  },200);
+}
+function agStopWatchdog(){
+  clearInterval(agWatchTimer);agWatchTimer=null;
+  if(agCarMoving&&connected&&link==='ble'&&rx)enqueueBle('D:S');
+  agCarMoving=false;
+}
+
+async function agLeave(){
+  agStopWatchdog();
+  try{if(agCamTrack){agCamTrack.stop();agCamTrack.close();agCamTrack=null}}catch(_){}
+  if($('localVideo'))$('localVideo').srcObject=null;
+  if($('remoteVideo'))$('remoteVideo').srcObject=null;
+  if(agClient){
+    const c=agClient;agClient=null;
+    try{c.removeAllListeners();await c.leave()}catch(_){}
+  }
+  setAgUI('off','OFFLINE');
+}
+
+async function agAttachRemoteVideo(user){
+  const vt=user&&user.videoTrack;
+  if(!vt)return;
+  const rv=$('remoteVideo');
+  if(!rv)return;
+  try{
+    const msTrack=vt.getMediaStreamTrack&&vt.getMediaStreamTrack();
+    if(msTrack){
+      rv.srcObject=new MediaStream([msTrack]);
+      await rv.play().catch(()=>{});
+    }else{
+      vt.play(rv);
+    }
+    if($('agCtrlOut'))$('agCtrlOut').textContent='Live video connected (Agora RTC) — ab D-Pad/Arm/Vision use karein!';
+    info('Agora RTC Live Video + Control connected.');
+    happy();
+  }catch(e){
+    if($('agCtrlOut'))$('agCtrlOut').textContent='Video play error: '+e.message;
+  }
+}
+
+async function agEnsureSdk(){
+  if(window.AgoraRTC)return window.AgoraRTC;
+  await loadScript(AGORA_SDK_URL);
+  if(!window.AgoraRTC)throw new Error('Agora RTC SDK load nahi hua — internet check karein.');
+  return window.AgoraRTC;
+}
+
+async function agStart(role){
+  if(agJoining)return;
+  const isRobot=(role==='robot');
+  const {appId,chan,tok}=agCfgSync(isRobot);
+  const outEl=$(isRobot?'agRobotOut':'agCtrlOut');
+  if(!appId||appId.length<16){
+    if(outEl)outEl.textContent='Pehle valid Agora App ID daalein (Agora Console se free project bana kar copy karein).';
+    info('Agora App ID required.');
+    return;
+  }
+  if(!chan){
+    if(outEl)outEl.textContent='Channel name daalein (jaise armcar-1).';
+    return;
+  }
+  agJoining=true;
+  setAgUI('wait','CONNECTING');
+  if(outEl)outEl.textContent='Agora RTC SDK load & channel join ho raha hai...';
+  try{
+    await agLeave();
+    const AgoraRTC=await agEnsureSdk();
+    const client=AgoraRTC.createClient({mode:'rtc',codec:'vp8'});
+    agClient=client;
+
+    client.on('user-published',async(user,mediaType)=>{
+      try{
+        await client.subscribe(user,mediaType);
+        if(mediaType==='video'&&myRole==='ctrl')await agAttachRemoteVideo(user);
+      }catch(e){
+        if($('agCtrlOut'))$('agCtrlOut').textContent='Subscribe error: '+e.message;
+      }
+    });
+    client.on('user-unpublished',(user,mediaType)=>{
+      if(mediaType==='video'&&myRole==='ctrl'){
+        if($('remoteVideo'))$('remoteVideo').srcObject=null;
+        if($('agCtrlOut'))$('agCtrlOut').textContent='Car Phone camera pause/band hua.';
+      }
+    });
+    client.on('user-left',()=>{
+      if(myRole==='robot'){
+        agCarMoving=false;
+        if(connected&&link==='ble'&&rx)enqueueBle('D:S');
+        if($('agRobotOut'))$('agRobotOut').textContent='Controller leave hua — safety STOP (D:S) ESP32 ko bheja.';
+      }else{
+        if($('remoteVideo'))$('remoteVideo').srcObject=null;
+        if($('agCtrlOut'))$('agCtrlOut').textContent='Car Phone offline hai — wait kar raha hoon...';
+      }
+    });
+    client.on('connection-state-change',(cur)=>{
+      if(agClient!==client)return;
+      if(cur==='DISCONNECTED'){
+        agCarMoving=false;
+        if(myRole==='robot'&&connected&&link==='ble'&&rx)enqueueBle('D:S');
+        setAgUI('err','DISCONNECTED');
+      }else if(cur==='RECONNECTING'){
+        setAgUI('wait','RECONNECT');
+      }else if(cur==='CONNECTED'){
+        setAgUI('live','LIVE');
+      }
+    });
+    client.on('stream-message',(uid,data)=>{
+      try{
+        const raw=typeof data==='string'?data:agDec.decode(data);
+        const msg=JSON.parse(raw);
+        if(!msg||!msg.k)return;
+        if(myRole==='robot'&&msg.k==='cmd'&&isAllowedEspCmd(msg.v)){
+          const cmd=msg.v.trim();
+          if(cmd==='D:S')agCarMoving=false;
+          else if(cmd.startsWith('D:')){agCarMoving=true;agLastDriveMs=Date.now()}
+          if(connected&&link==='ble'&&rx){
+            enqueueBle(cmd);setLast('RX '+cmd);
+          }else{
+            setLast('NO BLE: '+cmd,false);
+          }
+          if($('agRobotOut'))$('agRobotOut').textContent=`Bridge active • Last cmd: ${cmd}${connected?' → BLE ✓':' (BLE connect karein!)'}`;
+        }else if(myRole==='ctrl'&&msg.k==='tel'&&typeof msg.v==='string'){
+          parseIn(msg.v+'\n');
+        }
+      }catch(_){}
+    });
+
+    await client.join(appId,chan,tok,null);
+    setAgUI('live','LIVE');
+
+    if(isRobot){
+      if(!navigator.mediaDevices)throw new Error('Camera ke liye HTTPS (GitHub Pages) zaroori hai.');
+      try{
+        agCamTrack=await AgoraRTC.createCameraVideoTrack({facingMode:agFacing,encoderConfig:'480p_1'});
+      }catch(_){
+        agCamTrack=await AgoraRTC.createCameraVideoTrack({encoderConfig:'480p_1'});
+      }
+      const msTrack=agCamTrack.getMediaStreamTrack&&agCamTrack.getMediaStreamTrack();
+      if(msTrack&&$('localVideo')){$('localVideo').srcObject=new MediaStream([msTrack]);$('localVideo').play().catch(()=>{})}
+      await client.publish([agCamTrack]);
+      agStartWatchdog();
+      if($('agRobotOut'))$('agRobotOut').textContent=connected
+        ?`Bridge LIVE on "${chan}"! Camera stream + BLE relay ready.`
+        :`Camera LIVE on "${chan}"! Ab upar "Connect BLE" dabakar ESP32 jodein.`;
+      info(`Agora Bridge LIVE (${chan}).`);
+    }else{
+      if($('agCtrlOut'))$('agCtrlOut').textContent=`Joined "${chan}"! Car Phone stream ka wait ho raha hai...`;
+      info(`Agora connected (${chan}).`);
+      setTimeout(()=>{if(agoraConnected&&!connected)agoraSendCmd('?')},600);
+    }
+  }catch(e){
+    await agLeave();
+    setAgUI('err','ERROR');
+    if(outEl)outEl.textContent='Agora error: '+e.message;
+    info('Agora: '+e.message);
+  }finally{
+    agJoining=false;
+  }
+}
+
 function switchRole(r){
   if(r===myRole)return;
   cancelCmds();stopModes();
-  if(r==='robot'){tVoice.set(false);tFace.set(false);tW.set(false);releaseCam();closePc()}
-  else{stopLocalCam();closePc()}
+  agLeave();
+  if(r==='robot'){tVoice.set(false);tFace.set(false);tW.set(false);releaseCam()}
   myRole=r;
   $('viewRobot').style.display=r==='robot'?'block':'none';
   $('viewCtrl').style.display=r==='robot'?'none':'block';
   $('bRoleRobot').classList.toggle('on',r==='robot');$('bRoleCtrl').classList.toggle('on',r!=='robot');
+  setAgUI('off','OFFLINE');
 }
 $('bRoleCtrl').addEventListener('click',()=>switchRole('ctrl'));
 $('bRoleRobot').addEventListener('click',()=>switchRole('robot'));
-$('bStartCam').addEventListener('click',async()=>{
-  try{
-    if(!navigator.mediaDevices)throw new Error('Camera ke liye HTTPS ya Chrome flag chahiye');
-    stopLocalCam();
-    localStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:640,height:480},audio:false});
-    $('localVideo').srcObject=localStream;$('bStartCam').classList.add('on');
-    info('Robot camera ready. Controller phone par Connect Video Stream dabayein.');
-  }catch(e){info('Camera error: '+e.message)}
+$('bStartCam').addEventListener('click',()=>{flash($('bStartCam'));agStart('robot')});
+if($('bStopCam'))$('bStopCam').addEventListener('click',()=>{agLeave();if($('agRobotOut'))$('agRobotOut').textContent='Bridge band. DOBARA start karne ke liye Start dabayein.'});
+if($('bAgCamFlip'))$('bAgCamFlip').addEventListener('click',async()=>{
+  agFacing=agFacing==='environment'?'user':'environment';
+  if(agoraConnected&&myRole==='robot'){await agStart('robot')}
+  else if($('agRobotOut'))$('agRobotOut').textContent=`Camera set to: ${agFacing==='environment'?'Back':'Front'}`;
 });
-$('bStream').addEventListener('click',()=>{flash($('bStream'));if(sig({from:'ctrl',type:'REQUEST'}))info('Video request bhej raha hoon...')});
-async function flushIce(){for(const c of pendIce){try{await pc.addIceCandidate(c)}catch(_){}}pendIce=[]}
-function wirePcState(peer){
-  peer.onconnectionstatechange=()=>{
-    if(pc!==peer)return;
-    if(peer.connectionState==='failed'||peer.connectionState==='disconnected')info('Video stream '+peer.connectionState);
-    else if(peer.connectionState==='connected')info('Live video connected.');
-  };
-}
-async function handleRTC(m){
-  if(!m||m.from===myRole)return;
-  if(myRole==='ctrl'&&m.type==='NO_CAM'){info('Robot phone par pehle Start Camera Stream dabayein.');return}
-  if(myRole==='robot'&&m.type==='REQUEST'){
-    if(!localStream){info('Pehle Start Camera Stream dabayein.');sig({from:'robot',type:'NO_CAM'});return}
-    closePc();pc=new RTCPeerConnection(rtcCfg);wirePcState(pc);
-    localStream.getTracks().forEach(t=>pc.addTrack(t,localStream));
-    pc.onicecandidate=e=>{if(e.candidate)sig({from:'robot',candidate:e.candidate})};
-    const o=await pc.createOffer();await pc.setLocalDescription(o);sig({from:'robot',offer:o});
-    info('Video controller ko bhej raha hoon...');
-  }else if(myRole==='ctrl'&&m.offer){
-    closePc();pc=new RTCPeerConnection(rtcCfg);wirePcState(pc);
-    pc.ontrack=e=>{const rv=$('remoteVideo');rv.srcObject=e.streams[0];rv.play().catch(()=>{});info('Live video connected.')};
-    pc.onicecandidate=e=>{if(e.candidate)sig({from:'ctrl',candidate:e.candidate})};
-    await pc.setRemoteDescription(m.offer);await flushIce();
-    const a=await pc.createAnswer();await pc.setLocalDescription(a);sig({from:'ctrl',answer:a});
-  }else if(myRole==='robot'&&m.answer&&pc){
-    await pc.setRemoteDescription(m.answer);await flushIce();
-  }else if(m.candidate){
-    if(pc&&pc.remoteDescription){try{await pc.addIceCandidate(m.candidate)}catch(_){}}
-    else pendIce.push(m.candidate);
+$('bStream').addEventListener('click',()=>{flash($('bStream'));agStart('ctrl')});
+if($('bStreamOff'))$('bStreamOff').addEventListener('click',()=>{agLeave();if($('agCtrlOut'))$('agCtrlOut').textContent='Agora disconnected.'});
+if($('bAgoraTop'))$('bAgoraTop').addEventListener('click',()=>{
+  if(agoraConnected){agLeave();return}
+  if(myRole==='robot'){agStart('robot');return}
+  const {appId}=agCfgSync(false);
+  if(appId&&appId.length>=16)agStart('ctrl');
+  else{
+    const tb=document.querySelector('.tab[data-tab="vision"]');if(tb)tb.click();
+    info('Vision & Cam tab me Agora App ID & Channel daalein.');
   }
-}
+});
+window.addEventListener('pagehide',()=>{if(myRole==='robot'&&connected&&link==='ble'&&rx)enqueueBle('D:S')});
+function handleRTC(){}
 
 // ===== PWA Install & Service Worker =====
 let deferredPrompt=null;
@@ -1762,14 +2040,14 @@ async function visTick(){
     }
     const lat=Math.round(performance.now()-t0);
     updateVisStats(lat);
-    $('visOut').textContent=`${VIS_ACT_LBL[action]} • ${reason} (${lat}ms${connected?' • LIVE':$('simOnly').checked?' • SIM':' • Preview only'})`;
+    $('visOut').textContent=`${VIS_ACT_LBL[action]} • ${reason} (${lat}ms${isRemoteReady()?' • LIVE':$('simOnly').checked?' • SIM':' • Preview only'})`;
     setEyeMood(action==='F'?'happy':'alert',700);
-    if(connected||$('simOnly').checked){
+    if(isRemoteReady()||$('simOnly').checked){
       driveCmd(action,false);
     }
   }catch(e){
     $('visOut').textContent='Vision Auto-Pilot error: '+e.message;
-    if(connected)driveCmd('S',false);
+    if(isRemoteReady())driveCmd('S',false);
   }finally{visBusy=false}
 }
 const tVisAuto=mkToggle('bVisAuto','drive',async()=>{
@@ -1781,7 +2059,7 @@ const tVisAuto=mkToggle('bVisAuto','drive',async()=>{
     if(wantMode==='local'||(wantMode==='auto'&&!remLive)){
       await getCam();visUsingLocalCam=true;
     }else if(!pickArmCarVideo()){
-      throw new Error('Robot WebRTC stream live nahi hai. Auto/Local camera select karein.');
+      throw new Error('Car Phone Agora stream live nahi hai. Auto/Local camera select karein.');
     }
     if(eng==='coco'){
       $('visOut').textContent='TF.js + COCO-SSD vision model load ho raha hai (pehli baar ~5s)...';
@@ -1791,7 +2069,7 @@ const tVisAuto=mkToggle('bVisAuto','drive',async()=>{
     }else if(!$('apikey').value.trim()){
       throw new Error('Gemini Vision ke liye AI tab mein API key daalein (ya COCO-SSD select karein).');
     }
-    if(connected)sendRaw('M:0');
+    if(isRemoteReady())sendRaw('M:0');
     $('bVisAuto').textContent='Vision Auto-Pilot OFF';
     $('bVisQuick').classList.add('on');
     $('visBadge').textContent=eng==='coco'?'COCO LIVE':'GEMINI LIVE';
@@ -1813,7 +2091,7 @@ const tVisAuto=mkToggle('bVisAuto','drive',async()=>{
   $('bVisQuick').classList.remove('on');
   $('visBadge').textContent='IDLE';$('visBadge').style.color='var(--muted)';
   const dec=$('visDecision');if(dec)dec.style.display='none';
-  if(connected||$('simOnly').checked)driveCmd('S',false);
+  if(isRemoteReady()||$('simOnly').checked)driveCmd('S',false);
   if(visUsingLocalCam){visUsingLocalCam=false;setTimeout(maybeReleaseCam,0)}
 });
 $('bVisQuick').addEventListener('click',()=>{
