@@ -381,12 +381,13 @@ canvas#sim{
         <span class="pill" id="agBridgeBadge" style="font-size:10px">IDLE</span>
       </div>
       <video id="localVideo" autoplay playsinline muted></video>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">
+      <div style="display:grid;grid-template-columns:1.5fr 1fr 78px;gap:8px;margin-top:10px">
         <input type="text" id="agAppIdR" placeholder="Agora App ID (32-char)">
-        <input type="text" id="agChanR" placeholder="Channel (e.g. armcar-1)" value="armcar-1">
+        <input type="text" id="agChanR" placeholder="Channel (armcar-1)" value="armcar-1">
+        <input type="number" id="agUidR" placeholder="UID" min="1" max="9999" value="2" title="RTC UID (1-9999) — Token banate waqt yahi UID dalein">
       </div>
       <div class="row-inline" style="margin-top:8px">
-        <input type="text" id="agTokR" placeholder="Temp Token (optional — Testing mode me blank chhodein)">
+        <input type="text" id="agTokR" placeholder="Temp Token (007... — UID 2, Channel armcar-1)">
         <button class="btn sm" id="bAgCamFlip" type="button">Flip Cam</button>
       </div>
       <div class="btn-group" style="justify-content:center;margin-top:10px">
@@ -619,12 +620,13 @@ canvas#sim{
             <span class="pill" id="agCtrlBadge" style="font-size:10px">OFFLINE</span>
           </div>
           <video id="remoteVideo" autoplay playsinline muted></video>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">
+          <div style="display:grid;grid-template-columns:1.5fr 1fr 78px;gap:8px;margin-top:8px">
             <input type="text" id="agAppId" placeholder="Agora App ID (32-char)">
-            <input type="text" id="agChan" placeholder="Channel (e.g. armcar-1)" value="armcar-1">
+            <input type="text" id="agChan" placeholder="Channel (armcar-1)" value="armcar-1">
+            <input type="number" id="agUid" placeholder="UID" min="1" max="9999" value="1" title="RTC UID (1-9999) — Token banate waqt yahi UID dalein">
           </div>
           <div class="row-inline" style="margin-top:8px">
-            <input type="text" id="agTok" placeholder="Temp Token (optional — Testing mode me blank chhodein)">
+            <input type="text" id="agTok" placeholder="Temp Token (007... — UID 1, Channel armcar-1)">
             <button class="btn sm" id="bAgClear" type="button">Clear</button>
           </div>
           <div class="btn-group" style="margin-top:8px">
@@ -1590,20 +1592,27 @@ let agFacing='environment',agWatchTimer=null,agLastDriveMs=0,agCarMoving=false;
 const agDec=new TextDecoder();
 
 function agCfgLoad(){
-  let appId='',chan='armcar-1',tok='';
+  let appId='',chan='armcar-1',tok='',uidC='1',uidR='2';
   try{
     appId=localStorage.getItem('agoraAppId')||'';
     chan=localStorage.getItem('agoraChannel')||'armcar-1';
     tok=localStorage.getItem('agoraToken')||'';
+    uidC=localStorage.getItem('agoraUidCtrl')||'1';
+    uidR=localStorage.getItem('agoraUidRobot')||'2';
   }catch(_){}
   ['agAppId','agAppIdR'].forEach(id=>{if($(id))$(id).value=appId});
   ['agChan','agChanR'].forEach(id=>{if($(id))$(id).value=chan});
   ['agTok','agTokR'].forEach(id=>{if($(id))$(id).value=tok});
+  if($('agUid'))$('agUid').value=uidC;
+  if($('agUidR'))$('agUidR').value=uidR;
 }
 function agCfgSync(fromRobot=false){
   const appId=($(fromRobot?'agAppIdR':'agAppId').value||'').replace(/\s+/g,'');
   const chan=($(fromRobot?'agChanR':'agChan').value||'armcar-1').trim()||'armcar-1';
   const tok=($(fromRobot?'agTokR':'agTok').value||'').replace(/\s+/g,'');
+  const uidEl=$(fromRobot?'agUidR':'agUid');
+  const rawUid=parseInt((uidEl&&uidEl.value)||(fromRobot?'2':'1'),10);
+  const uid=(Number.isFinite(rawUid)&&rawUid>=1&&rawUid<=999999)?rawUid:null;
   ['agAppId','agAppIdR'].forEach(id=>{if($(id))$(id).value=appId});
   ['agChan','agChanR'].forEach(id=>{if($(id))$(id).value=chan});
   ['agTok','agTokR'].forEach(id=>{if($(id))$(id).value=tok});
@@ -1611,15 +1620,21 @@ function agCfgSync(fromRobot=false){
     localStorage.setItem('agoraAppId',appId);
     localStorage.setItem('agoraChannel',chan);
     localStorage.setItem('agoraToken',tok);
+    if(uid!==null)localStorage.setItem(fromRobot?'agoraUidRobot':'agoraUidCtrl',String(uid));
   }catch(_){}
-  return {appId,chan,tok:tok||null};
+  return {appId,chan,tok:tok||null,uid};
 }
-['agAppId','agChan','agTok'].forEach(id=>$(id)&&$(id).addEventListener('change',()=>agCfgSync(false)));
-['agAppIdR','agChanR','agTokR'].forEach(id=>$(id)&&$(id).addEventListener('change',()=>agCfgSync(true)));
+['agAppId','agChan','agTok','agUid'].forEach(id=>$(id)&&$(id).addEventListener('change',()=>agCfgSync(false)));
+['agAppIdR','agChanR','agTokR','agUidR'].forEach(id=>$(id)&&$(id).addEventListener('change',()=>agCfgSync(true)));
 if($('bAgClear'))$('bAgClear').addEventListener('click',()=>{
   ['agAppId','agAppIdR','agTok','agTokR'].forEach(id=>{if($(id))$(id).value=''});
   ['agChan','agChanR'].forEach(id=>{if($(id))$(id).value='armcar-1'});
-  try{localStorage.removeItem('agoraAppId');localStorage.removeItem('agoraToken');localStorage.removeItem('agoraChannel')}catch(_){}
+  if($('agUid'))$('agUid').value='1';
+  if($('agUidR'))$('agUidR').value='2';
+  try{
+    localStorage.removeItem('agoraAppId');localStorage.removeItem('agoraToken');
+    localStorage.removeItem('agoraChannel');localStorage.removeItem('agoraUidCtrl');localStorage.removeItem('agoraUidRobot');
+  }catch(_){}
   $('agCtrlOut').textContent='Agora credentials local browser se clear ho gayi.';
 });
 agCfgLoad();
@@ -1727,10 +1742,10 @@ async function agEnsureSdk(){
 async function agStart(role){
   if(agJoining)return;
   const isRobot=(role==='robot');
-  const {appId,chan,tok}=agCfgSync(isRobot);
+  const {appId,chan,tok,uid}=agCfgSync(isRobot);
   const outEl=$(isRobot?'agRobotOut':'agCtrlOut');
   if(!appId||appId.length<16){
-    if(outEl)outEl.textContent='Pehle valid Agora App ID daalein (Agora Console se free project bana kar copy karein).';
+    if(outEl)outEl.textContent='Pehle valid Agora App ID daalein (Agora Console se copy karein).';
     info('Agora App ID required.');
     return;
   }
@@ -1809,7 +1824,7 @@ async function agStart(role){
       }catch(_){}
     });
 
-    await client.join(appId,chan,tok,null);
+    await client.join(appId,chan,tok,uid);
     setAgUI('live','LIVE');
 
     if(isRobot){
@@ -1824,24 +1839,24 @@ async function agStart(role){
       await client.publish([agCamTrack]);
       agStartWatchdog();
       if($('agRobotOut'))$('agRobotOut').textContent=connected
-        ?`Bridge LIVE on "${chan}"! Camera stream + BLE relay ready.`
-        :`Camera LIVE on "${chan}"! Ab upar "Connect BLE" dabakar ESP32 jodein.`;
-      info(`Agora Bridge LIVE (${chan}).`);
+        ?`Bridge LIVE on "${chan}" (UID ${uid})! Camera stream + BLE relay ready.`
+        :`Camera LIVE on "${chan}" (UID ${uid})! Ab upar "Connect BLE" dabakar ESP32 jodein.`;
+      info(`Agora Bridge LIVE (${chan} / UID ${uid}).`);
     }else{
-      if($('agCtrlOut'))$('agCtrlOut').textContent=`Joined "${chan}"! Car Phone stream ka wait ho raha hai...`;
-      info(`Agora connected (${chan}).`);
+      if($('agCtrlOut'))$('agCtrlOut').textContent=`Joined "${chan}" (UID ${uid})! Car Phone stream ka wait ho raha hai...`;
+      info(`Agora connected (${chan} / UID ${uid}).`);
       setTimeout(()=>{if(agoraConnected&&!connected)agoraSendCmd('?')},600);
     }
   }catch(e){
     await agLeave();
     setAgUI('err','ERROR');
     const em=String(e&&e.message||e);
-    const meta=`[AppID: ${appId.length}ch • Chan: "${chan}" • Token: ${tok?tok.length+'ch':'EMPTY'}]`;
+    const meta=`[AppID: ${appId.length}ch • Chan: "${chan}" • UID: ${uid??'auto'} • Token: ${tok?tok.length+'ch':'EMPTY'}]`;
     let hint='';
     if(/dynamic use static key/i.test(em)){
-      hint='\nFix: Is project me Token required hai. "Generate Temp Token" (Channel="'+chan+'", UID=0/blank) se 007... wala token Temp Token box me paste karein.';
+      hint='\nFix: Is project me Token required hai. "Generate Temp Token" (Channel="'+chan+'", UID='+(uid??1)+') se 007... wala token paste karein.';
     }else if(/invalid token|token.*expire/i.test(em)){
-      hint='\nFix: Temp Token expire ho gaya, Channel name mismatch hai, ya UID 0 ke alawa kisi aur number par bana hai. Naya Temp Token (UID=0, Channel="'+chan+'") banayein.';
+      hint='\nFix: Token ka UID ('+(uid??1)+') ya Channel ("'+chan+'") mismatch hai ya expire ho gaya. Same UID aur Channel se naya Temp Token banayein.';
     }
     if(outEl)outEl.textContent=`Agora error: ${em}\n${meta}${hint}`;
     info('Agora: '+em);
